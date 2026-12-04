@@ -226,7 +226,7 @@ input[aria-invalid="true"] { border-color: #F08A7E; }
   .field-row { grid-template-columns: 1fr; }
   .foot-grid { grid-template-columns: 1fr auto; gap: var(--s-3); }
   .foot-grid > p:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-  .foot { padding-bottom: calc(var(--s-6) + 72px); }
+  .foot { padding-bottom: calc(var(--s-6) + 88px); }
   /* Historien som enkel lista på mobil */
   .hist-stage { min-height: 0; }
   .hist-rail, .hist-years { display: none; }
@@ -235,17 +235,25 @@ input[aria-invalid="true"] { border-color: #F08A7E; }
   .js .hist-steps li:not(:first-child) { opacity: 1; visibility: visible; }
   .hist-steps .eyebrow { font: 500 3.2rem/1 var(--f-display); letter-spacing: -.02em; color: var(--accent); text-transform: none; }
 
+  /* Knappmenyn flyter som en mässingsplatta över sidans nederkant */
   .tabbar {
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    position: fixed; inset: auto 0 0; z-index: 60;
-    background: rgba(10, 12, 15, .92); backdrop-filter: blur(12px); border-top: 1px solid var(--line);
-    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    position: fixed; inset: auto 10px calc(10px + env(safe-area-inset-bottom)); z-index: 60;
+    background: rgba(14, 16, 20, .9); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    border: 1px solid var(--line); border-radius: 20px; padding: 6px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.55), inset 0 1px 0 rgba(236,230,218,.06);
   }
-  .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 56px; font-size: .75rem; font-weight: 700; text-decoration: none; color: var(--muted); border-radius: 12px; }
-  .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .tabbar a.active { color: var(--ink); }
-  /* Accentfyllningen är reserverad för hjältens primära knapp; flikens genväg markeras med accentfärgad text och kant */
-  .tabbar .tab-cta { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 54px; font-size: .75rem; font-weight: 700; text-decoration: none; color: var(--muted); border-radius: 14px; transition: color .3s, background-color .3s, box-shadow .3s; }
+  .tabbar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: filter .3s; }
+  .tabbar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Fliken man är på tänds som en lampa: ljusare ton, varmt sken och en glödtråd överst */
+  .tabbar a.active { color: var(--ink); background: radial-gradient(90% 120% at 50% 0%, rgba(233,162,59,.2), rgba(236,230,218,.05) 70%); }
+  .tabbar a.active svg { filter: drop-shadow(0 0 6px rgba(233,162,59,.7)); }
+  .tabbar a.active::before { content: ""; position: absolute; top: 3px; left: 32%; right: 32%; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  /* Hitta hit är menyns genväg: accentfärgad text och kant, så att den syns även när en annan flik lyser */
+  .tabbar .tab-cta { color: var(--accent); background: rgba(233,162,59,.08); box-shadow: inset 0 0 0 1px rgba(233,162,59,.55); }
+  .tabbar .tab-cta.active { color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  @media (prefers-reduced-motion: reduce) { .tabbar a, .tabbar svg { transition: none; } }
 }
 
 /* No-JS och reducerad rörelse: allt syns direkt */
@@ -840,7 +848,7 @@ body { overflow-x: clip; }
 .signatur { font: 400 clamp(2.6rem, 6vw, 4rem)/1.1 "La Belle Aurore", "Segoe Script", cursive; color: var(--accent); margin: var(--s-1) 0 var(--s-2); transform: rotate(-3deg); transform-origin: 0 50%; max-width: none; }
 .builder-lede { font-size: 1.125rem; color: var(--ink); opacity: .86; }
 
-/* Fotoraden: svepbar utan rörelse, och rullar i sidled med scrollen när rörelse är tillåten (main.js) */
+/* Fotoraden: rör sig bara när besökaren drar eller sveper (main.js), aldrig med sidans scroll */
 .builder { overflow: hidden; }
 .filmrulle { margin-top: var(--s-5); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
   padding: var(--s-3) var(--s-3) var(--s-5); scroll-padding-inline: var(--s-3); }
@@ -850,8 +858,11 @@ body { overflow-x: clip; }
 .foto-rad li:nth-child(even) { margin-top: var(--s-5); }
 .foto-rad li:nth-child(even) .foto { rotate: 2deg; }
 .foto-rad li:nth-child(3n) .foto { rotate: -3deg; }
-.builder.driver .filmrulle { overflow: visible; scroll-snap-type: none; }
-.builder.driver .swipe-hint { display: none !important; }
+.filmrulle { cursor: grab; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+.filmrulle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.filmrulle.drar { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.filmrulle img { -webkit-user-drag: none; user-select: none; }
+.builder .swipe-hint { display: flex; align-items: center; gap: 8px; font-size: .8125rem; color: var(--muted); margin: var(--s-4) auto 0; }
 
 @media (max-width: 767px) {
   .press { padding-block: var(--s-2); }
@@ -911,3 +922,51 @@ body { overflow-x: clip; }
   .archive .h2 { font-size: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) { .arkiv-panel::after { transition: none; } }
+
+/* ---------- Ordningsreglerna i korridorbandet ---------- */
+.mood-band .mood-text > * { max-width: 720px; }
+.mood-band .mood-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,12,15,.82), rgba(10,12,15,.45) 55%, transparent); }
+.mood-h { font: 500 var(--t-3)/1.05 var(--f-display); margin: var(--s-1) 0 var(--s-3); text-shadow: 0 2px 30px rgba(0,0,0,.8); }
+.mood-band .rule-list li { padding: var(--s-2) 0; border-color: rgba(236, 230, 218, .16); grid-template-columns: 56px 1fr; }
+.mood-band .rule-list span { font-size: 1.35rem; text-shadow: 0 2px 18px rgba(0,0,0,.9); }
+.mood-band .rule-list b { font-size: 1.35rem; }
+.mood-band .signed { text-align: left; margin-top: var(--s-2); }
+.mood-band .listen { margin-top: var(--s-4); }
+.mood-band::before { background: linear-gradient(var(--bg) 0%, rgba(10,12,15,.35) 28%, rgba(10,12,15,.7) 62%, var(--bg) 100%); }
+@media (max-width: 767px) {
+  .mood-band { min-height: 0; padding-top: var(--s-7); }
+  .mood-band .rule-list li { grid-template-columns: 40px 1fr; padding: 10px 0; }
+  .mood-band .rule-list span, .mood-band .rule-list b { font-size: 1.15rem; }
+}
+
+/* ---------- Gästboken: sex omdömen syns, resten bakom knappen ---------- */
+.js .all-reviews:not(.alla) > .gb-dold { display: none; }
+.gb-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+
+/* ---------- Caspers ord i tidningen: ett urklipp ur pressen ---------- */
+.urklipp { position: relative; margin: var(--s-4) 0 0; max-width: 460px; padding: 18px 26px 22px; rotate: -1.6deg;
+  color: #231C12; background: #E6DCC4 radial-gradient(130% 100% at 20% 10%, #EFE7D4, #D6C8A8);
+  box-shadow: 0 26px 60px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.4);
+  /* Klippta kanter: lätt ojämna, som ur en tidning */
+  clip-path: polygon(0 2%, 7% 0, 18% 1.5%, 31% 0, 46% 1.2%, 60% 0, 74% 1.4%, 88% 0, 100% 1.6%, 99.2% 50%, 100% 98%, 86% 100%, 71% 98.6%, 55% 100%, 40% 98.4%, 24% 100%, 10% 98.6%, 0 100%, .8% 50%); }
+.urklipp::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5; mix-blend-mode: multiply;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(60,45,25,.05) 3px 4px); }
+.urklipp-tidning { display: flex; justify-content: space-between; gap: var(--s-2); margin: 0 0 12px; padding-bottom: 8px; border-bottom: 3px double rgba(35,28,18,.55);
+  font: 700 .72rem/1 var(--f-body); letter-spacing: .16em; text-transform: uppercase; max-width: none; }
+.urklipp blockquote { margin: 0; padding: 0; border: 0; }
+.urklipp blockquote p { font: italic 600 clamp(1.7rem, 3.2vw, 2.3rem)/1.08 var(--f-display); color: #1A140C; max-width: none; margin: 0; }
+.urklipp figcaption { margin-top: 12px; font: 500 .875rem/1.3 var(--f-body); color: #4A3D2A; }
+.urklipp cite { font-style: italic; }
+@media (max-width: 767px) { .urklipp { padding: 14px 18px 18px; margin-top: var(--s-3); } }
+
+/* ---------- Omskrivet i: en ficklampa sveper över tidningarnas namn ---------- */
+.press-inner { position: relative; }
+.press-label { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); }
+.press-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(233,162,59,.6); animation: press-puls 2.4s var(--ease-out) infinite; }
+@keyframes press-puls { 0% { box-shadow: 0 0 0 0 rgba(233,162,59,.6); } 70%, 100% { box-shadow: 0 0 0 10px rgba(233,162,59,0); } }
+.press-logos { position: relative; }
+.press-logos::before { content: ""; position: absolute; z-index: -1; top: 50%; left: var(--lx, -30%); width: 220px; height: 160px; translate: -50% -50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(233,162,59,.22), rgba(233,162,59,.06) 55%, transparent); opacity: var(--lo, 0); }
+.press-logos a { transition: opacity .5s var(--ease-out), filter .5s var(--ease-out), transform .3s var(--ease-out); }
+.press-logos a.lyst { opacity: 1; filter: drop-shadow(0 0 12px rgba(233,162,59,.45)) brightness(1.15); }
+@media (prefers-reduced-motion: reduce) { .press-dot { animation: none; } .press-logos::before { display: none; } }

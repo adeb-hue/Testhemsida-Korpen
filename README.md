@@ -1,5 +1,7 @@
 # Testsida för Spökhotellet Korpen
 
+**Se det nya förslaget:** [adeb-hue.github.io/Testhemsida-Korpen](https://adeb-hue.github.io/Testhemsida-Korpen/)
+
 Det här repot är en testkopia av webbplatsen för Spökhotellet Korpen. Den publicerade sidan ligger på [spokhotellet.github.io](https://spokhotellet.github.io/) i ett annat repo och är den som gäster och personal faktiskt använder. Här prövas ny design och nya funktioner utan att den publicerade sidan eller den riktiga driftdatan påverkas, och det som fungerar förs sedan över för hand.
 
 Den som arbetar i repot, människa eller AI, bör läsa [docs/OVERSIKT.md](docs/OVERSIKT.md) först. Där beskrivs hur den riktiga sidan fungerar, vem som använder vilka delar och hur testkopian skiljer sig från den. Arbetsregler för AI-assistenter finns i [AGENTS.md](AGENTS.md).

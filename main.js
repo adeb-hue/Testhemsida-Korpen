@@ -540,6 +540,55 @@ document.querySelectorAll('.bars li').forEach(li => li.style.setProperty('--v', 
   document.addEventListener('visibilitychange', () => { if (document.hidden && ctx) stop(); });
 })();
 
+/* ---------- Fotoraden: dras i sidled med musen, sveps med fingret ----------
+   Raden rör sig bara när besökaren själv drar, aldrig med sidans scroll. */
+(() => {
+  const rulle = document.querySelector('.filmrulle');
+  if (!rulle) return;
+  let start = null, moved = false;
+  rulle.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return; // pekskärmar sveper själva
+    start = { x: e.clientX, left: rulle.scrollLeft }; moved = false;
+  });
+  addEventListener('pointermove', e => {
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    if (!moved && Math.abs(dx) < 4) return;
+    if (!moved) { moved = true; rulle.classList.add('drar'); }
+    rulle.scrollLeft = start.left - dx;
+  });
+  const slapp = () => {
+    if (!start) return;
+    start = null;
+    if (moved) { rulle.classList.remove('drar'); rulle.scrollBy({ left: 0, behavior: 'smooth' }); }
+  };
+  addEventListener('pointerup', slapp);
+  addEventListener('pointercancel', slapp);
+  rulle.addEventListener('dragstart', e => e.preventDefault());
+  // Lenis ska inte fånga hjulet när man rullar i sidled i raden
+  rulle.setAttribute('data-lenis-prevent-wheel', '');
+})();
+
+/* ---------- Gästboken: de sex senaste syns, resten fälls ut med knappen ---------- */
+(() => {
+  const grid = document.getElementById('all-reviews'), btn = document.querySelector('.gb-fler');
+  if (!grid || !btn) return;
+  const alla = [...grid.querySelectorAll(':scope > blockquote:not(.ghost-entry)')];
+  if (alla.length <= 6) return;
+  alla.slice(6).forEach(b => b.classList.add('gb-dold'));
+  // Antalet omdömen hämtas från betygsdiagrammet, så att knappen och diagrammet alltid säger samma sak
+  const n = [...document.querySelectorAll('.bars li')].reduce((t, li) => t + (+li.dataset.n || 0), 0) || alla.length;
+  btn.textContent = `Visa alla ${n} omdömen`;
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    const oppen = grid.classList.toggle('alla');
+    btn.setAttribute('aria-expanded', String(oppen));
+    btn.textContent = oppen ? 'Visa färre' : `Visa alla ${n} omdömen`;
+    if (oppen) alla[6].setAttribute('tabindex', '-1'), alla[6].focus({ preventScroll: true });
+    if (window.ScrollTrigger) ScrollTrigger.refresh();
+  });
+})();
+
 /* ---------- Navigering: aktiv sektion ---------- */
 const navLinks = [...document.querySelectorAll('.nav-links a, .tabbar a')];
 const header = document.querySelector('.nav');
@@ -572,13 +621,13 @@ if (!hasGsap) {
   const ind = document.querySelector('.nav-ind');
   const navWrap = document.querySelector('.nav nav');
   function setActive(id) {
-    navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+    navLinks.forEach(a => { const on = a.getAttribute('href') === '#' + id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
     const link = document.querySelector(`.nav-links a[href="#${id}"]`);
     if (!link || !ind) { gsap.to(ind, { autoAlpha: 0, duration: .3 }); return; }
     const a = link.getBoundingClientRect(), n = navWrap.getBoundingClientRect();
     gsap.to(ind, { x: a.left - n.left + 16, scaleX: (a.width - 32) / 100, autoAlpha: 1, duration: .6, ease: 'expo.out' });
   }
-  ['besok', 'besokarna', 'historien', 'reglerna', 'gastboken', 'hitta', 'fragor'].forEach(id => {
+  ['besok', 'besokarna', 'historien', 'reglerna', 'gastboken', 'hitta', 'fragor', 'folj'].forEach(id => {
     ScrollTrigger.create({
       trigger: '#' + id, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,
       onToggle: self => { if (self.isActive) setActive(id); },
@@ -625,17 +674,13 @@ if (!hasGsap) {
     /* ---- Byggaren: ettan ligger på ett eget djupplan ---- */
     gsap.fromTo('.builder-num', { yPercent: 14 }, { yPercent: -14, ease: 'none', scrollTrigger: { trigger: '.builder-intro', start: 'top bottom', end: 'bottom top', scrub: true } });
 
-    /* ---- Byggaren: fotoraden rullar i sidled när man scrollar, och varje foto framkallas
-       ur mörkret när det glider in. Utan rörelse är raden en vanlig svepbar rad. ---- */
-    const rulle = document.querySelector('.filmrulle'), rad = document.querySelector('.foto-rad');
-    if (rulle && rad) {
-      rulle.closest('.builder').classList.add('driver');
-      const driv = gsap.to(rad, { x: () => -Math.max(0, rad.scrollWidth - innerWidth + 48), ease: 'none',
-        scrollTrigger: { trigger: rulle, start: 'top bottom', end: 'bottom top', scrub: .6, invalidateOnRefresh: true } });
-      gsap.utils.toArray('.foto-rad .foto').forEach(f => {
-        f.classList.add('mork');
-        ScrollTrigger.create({ trigger: f, containerAnimation: driv, start: 'left 88%', once: true, onEnter: () => f.classList.remove('mork') });
-      });
+    /* ---- Byggaren: varje foto framkallas ur mörkret när det dras in i bild ---- */
+    const rulle = document.querySelector('.filmrulle');
+    if (rulle && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.remove('mork'); io.unobserve(e.target); }
+      }), { root: rulle, threshold: .35 });
+      rulle.querySelectorAll('.foto').forEach(f => { f.classList.add('mork'); io.observe(f); });
     }
 
     /* ---- Arkivet på mobil: kapitlen står som en tidslinje och punkten tänds när kapitlet når mitten ---- */
@@ -667,6 +712,22 @@ if (!hasGsap) {
       onEnter: els => gsap.from(els, { autoAlpha: 0, y: 40, duration: 1.1, ease: 'expo.out', stagger: .08 }) });
 
     /* ---- Pressremsa, besökare och helgerna ---- */
+    /* Ficklampan sveper över tidningarna när remsan syns, och sedan då och då */
+    const logos = document.querySelector('.press-logos');
+    if (logos) {
+      const lankar = [...logos.querySelectorAll('a')];
+      const svep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 6 });
+      svep.set(logos, { '--lx': '-15%', '--lo': 0 })
+        .to(logos, { '--lo': 1, duration: .4 })
+        .to(logos, { '--lx': '115%', duration: 2.6, ease: 'sine.inOut' }, 0)
+        .to(logos, { '--lo': 0, duration: .5 }, 2.2);
+      lankar.forEach((a, i) => {
+        const t = .3 + (i / Math.max(1, lankar.length - 1)) * 2;
+        svep.call(() => a.classList.add('lyst'), null, t).call(() => a.classList.remove('lyst'), null, t + .7);
+      });
+      ScrollTrigger.create({ trigger: '.press', start: 'top 92%', end: 'bottom top', onToggle: self => self.isActive ? svep.play() : svep.pause() });
+    }
+    gsap.from('.urklipp', { autoAlpha: 0, y: 40, rotate: -7, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '.urklipp', start: 'top 88%' } });
     gsap.from('.press-logos li, .press-label', { autoAlpha: 0, y: 16, duration: 1, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.press', start: 'top 92%' } });
     gsap.from('.reg-stats > div', { autoAlpha: 0, y: 30, duration: 1.2, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.reg-stats', start: 'top 88%' } });
     gsap.from('.reg-stamp', { autoAlpha: 0, scale: 1.6, rotate: -30, duration: .7, ease: 'power4.in', delay: .5, scrollTrigger: { trigger: '.reg-card', start: 'top 75%' } });
