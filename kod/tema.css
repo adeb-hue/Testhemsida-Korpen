@@ -1,0 +1,122 @@
+/* =====================================================================
+   Personaldelen i den nya hemsidans form (bara Korpen-designtest)
+
+   app.css är oförändrad från den riktiga mappen och bygger på variabler.
+   Den här filen laddas sist och byter variablerna mot den nya sidans
+   tokens (styles.css): nattsvart och ben, ett levande ljus (bärnsten) som
+   enda accent, Cormorant Garamond för rubriker och Karla för allt annat.
+   Arbetsvyerna behåller sin layout, sina stora tryckytor och sina tal.
+   ===================================================================== */
+:root {
+  /* Ytor: samma nattsvart som gästsidan */
+  --soot: #0A0C0F;
+  --soot-2: #12151A;
+  --olive: #181C22;
+  --olive-2: #1F242B;
+  --wood: #12151A;
+  /* Papper: varmare ben i stället för blekt grönt */
+  --paper-bg: #ECE6DA;
+  --paper-bg-2: #D9D1C1;
+  --paper-ink: #16110A;
+  --paper-ink-soft: #4F483D;
+  /* Text */
+  --cream: #ECE6DA;
+  --muted: #A8A196;
+  --faint: rgba(236, 230, 218, .58);
+  /* Etiketter och linjer i ben, knappar i ljusets färg, vägvisning i kallblått */
+  --gas: #ECE6DA;
+  --gas-light: #FFFFFF;
+  --gas-dim: rgba(236, 230, 218, .3);
+  --enamel: #9A5F14;        /* mörk bärnsten: 4.7:1 mot den ljusa knapptexten i app.css */
+  --enamel-light: #E9A23B;  /* den nya sidans --accent */
+  --moon: #9DB3C8;
+  --moon-dim: rgba(157, 179, 200, .25);
+  --line: rgba(236, 230, 218, .12);
+  --border: rgba(236, 230, 218, .12);
+  --fog: rgba(236, 230, 218, .05);
+  --oxblood: #7c2f2b;
+  --warn: #E9A23B;
+  /* Typsnitt: två familjer, som på gästsidan */
+  --f-display: "Cormorant Garamond", Georgia, serif;
+  --f-label: "Karla", system-ui, sans-serif;
+  --f-type: "Karla", system-ui, sans-serif;
+  --f-body: "Karla", system-ui, sans-serif;
+  --f-hand: "La Belle Aurore", "Segoe Print", cursive;
+  --accent: #E9A23B;
+  --on-accent: #16110A;
+}
+
+html, body { background: var(--soot); }
+body { font-family: var(--f-body); -webkit-font-smoothing: antialiased; }
+/* Siffror i kassa, kö och statistik står still när de ändras */
+body { font-variant-numeric: tabular-nums; }
+
+/* Rubriker i Cormorant är tunnare än Gloock och behöver mer vikt */
+h1, h2, h3, .login-title, .rx-head h3 { font-weight: 600; letter-spacing: 0; }
+
+/* Den gamla gästsidan finns kvar i koden men visas aldrig här: gästerna har den nya sidan (index.html) */
+#welcomeMessage, #emberCanvas { display: none !important; }
+
+/* Bakgrund medan ingen är inloggad: vykortet, dämpat, som på gästsidans hero */
+body:not(.tk-in)::before {
+  content: ""; position: fixed; inset: 0; z-index: 0;
+  background: linear-gradient(180deg, rgba(10,12,15,.55), rgba(10,12,15,.92)), url("../bilder/vykort-korpen.jpg") center / cover no-repeat;
+}
+.tk-door {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 1; padding: 24px; text-align: center;
+  font: 500 .9375rem/1.4 var(--f-body); color: var(--muted);
+}
+.tk-door a { color: var(--ink-on, #ECE6DA); text-underline-offset: 3px; }
+body.tk-in .tk-door { display: none; }
+
+/* Testmärke: syns alltid, så att ingen tror att det är den riktiga driften */
+.tk-badge {
+  position: fixed; right: 12px; bottom: 12px; z-index: 10000; pointer-events: none;
+  padding: 6px 10px; border-radius: 999px; background: rgba(157,179,200,.16); border: 1px solid rgba(157,179,200,.4);
+  font: 700 .75rem/1 var(--f-body); letter-spacing: .08em; text-transform: uppercase; color: #9DB3C8;
+}
+
+/* Inloggningen: samma kort och knapp som gästsidan */
+#loginModal .login-box {
+  background: #12151A; border: 1px solid var(--line); border-radius: 4px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.55);
+}
+#loginModal .login-title { font-family: var(--f-display); font-size: 2rem; color: var(--cream); }
+#loginModal .login-input { background: #0A0C0F; border: 1px solid rgba(236,230,218,.2); border-radius: 4px; color: var(--cream); font-family: var(--f-body); }
+#loginModal .login-input:focus { border-color: #E9A23B; outline: none; box-shadow: 0 0 0 3px rgba(233,162,59,.25); }
+#loginModal .login-label { font-family: var(--f-body); letter-spacing: .08em; }
+
+/* Primär handling: ljuset med mörk text, rundad som .btn-primary på gästsidan */
+#loginModal .login-submit, #loginBackGo, .ui-dialog-btn.is-primary, .rx-me-go .btn, #profileContainer .rx-me-go .btn, .rx-broadcast-ok {
+  background: #E9A23B !important; color: #16110A !important; border: 1px solid #E9A23B !important;
+  border-radius: 999px !important; box-shadow: none !important;
+  font-family: var(--f-body) !important; font-weight: 700 !important; letter-spacing: .02em !important; text-transform: none !important;
+  transition: box-shadow .25s cubic-bezier(.16,1,.3,1);
+}
+#loginModal .login-submit:hover, #loginBackGo:hover, .ui-dialog-btn.is-primary:hover, .rx-me-go .btn:hover {
+  box-shadow: 0 0 36px rgba(233,162,59,.45) !important;
+}
+
+/* Topraden: glas över nattsvart, som gästsidans meny när man scrollat */
+.topbar {
+  background: rgba(10,12,15,.82) !important; border-bottom: 1px solid var(--line) !important;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.tb-brand { font-family: var(--f-display); }
+.tb-brand span { font-family: var(--f-body); letter-spacing: .18em; }
+
+/* Synligt fokus överallt */
+:focus-visible { outline: 2px solid #E9A23B; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* Den gamla stämpellogotypen hör till den förra formen; rubriken i Cormorant räcker, som på gästsidan */
+#loginModal .login-logo { display: none; }
+#loginModal .login-title::before {
+  content: "Personalingång"; display: block; margin-bottom: 6px;
+  font: 700 .75rem/1 var(--f-body); letter-spacing: .18em; text-transform: uppercase; color: #9DB3C8;
+}
+/* Testmärket får inte täcka länken till gästsidan på mobil */
+.tk-door { padding-bottom: 56px; }

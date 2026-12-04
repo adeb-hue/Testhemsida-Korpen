@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "korpen",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5517"
+      ],
+      "port": 5517
+    },
+    {
+      "name": "korpen-personal",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5547"
+      ],
+      "port": 5547,
+      "autoPort": false
+    }
+  ]
+}

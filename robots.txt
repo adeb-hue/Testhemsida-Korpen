@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /personal.html
+Allow: /
+
+Sitemap: https://spokhotellet.github.io/sitemap.xml

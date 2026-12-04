@@ -1,0 +1,14 @@
+# Gamla versioner, experiment och bilder som sidan inte använder (finns kvar lokalt)
+_arkiv/
+
+# Säkerhetsgranskningen beskriver brister i den riktiga servern. Den ska inte vara
+# publik förrän bristerna är åtgärdade där.
+AUDIT.md
+SERVER-SAKERHET.md
+
+# Lokala inställningar
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/

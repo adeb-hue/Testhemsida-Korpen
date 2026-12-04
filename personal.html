@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self'; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Korpen – Personal (testkopia)</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Spökhotellet Korpen är en skräckattraktion byggd i en ladugård. Vågar ni checka in på ett hotell som inte borde finnas?">
+  <meta property="og:title" content="Spökhotellet Korpen – skräckattraktion">
+  <meta property="og:description" content="En skräckattraktion byggd i en ladugård. Vågar ni checka in?">
+  <meta property="og:image" content="https://spokhotellet.github.io/bilder/hotellarkiv-1936.jpg">
+  <meta property="og:url" content="https://spokhotellet.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="sv_SE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,500..700&family=Big+Shoulders+Display:wght@500;600;700&family=Cutive+Mono&family=Gloock&family=Caveat:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=UnifrakturMaguntia&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=La+Belle+Aurore&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#0A0C0F">
+  <link rel="stylesheet" href="kod/app.css">
+  <link rel="stylesheet" href="kod/lager.css">
+  <link rel="stylesheet" href="kod/minsida.css">
+  <link rel="stylesheet" href="kod/tema.css">
+  <link rel="stylesheet" href="kod/tema-vyer.css">
+  <!-- Testkopia: fångar alla serveranrop och sparar lokalt. Måste laddas före app.js. -->
+  <script src="kod/testserver.js"></script>
+</head>
+
+<body>
+  <div class="tk-badge" aria-hidden="true">Testkopia – lokal data</div>
+  <p class="tk-door">Gäster behöver inte logga in. <a href="index.html">Till Spökhotellet Korpen</a></p>
+
+  <!-- Ember particle canvas (welcome page) -->
+  <canvas id="emberCanvas" style="display:none;"></canvas>
+
+  <!-- Offline indicator -->
+  <div id="offlineBanner">Ingen serveranslutning — visar cachad data</div>
+
+  <!-- Save error banner -->
+  <div id="saveErrorBanner" role="alert" style="display:none;">
+    <span id="saveErrorMsg"></span>
+    <button type="button" onclick="hideSaveError()">OK</button>
+  </div>
+  <div id="statsLossBanner" role="alert" style="display:none;">
+    <span id="statsLossMsg"></span>
+    <button type="button" id="statsLossReview" onclick="showLocalBackupModal()" hidden>Granska kopian</button>
+    <button type="button" onclick="muteStatsLoss()">Påminn om 6 timmar</button>
+  </div>
+
+
+  <!-- ===== ÅNGRA-TOAST ===== -->
+  <div id="undoToast" role="status" aria-live="polite">
+    <span id="undoToastMsg"></span>
+    <button type="button" id="undoToastBtn" onclick="doUndo()">Ångra</button>
+    <div id="undoToastBar"></div>
+  </div>
+
+  <!-- ===== LOGIN MODAL ===== -->
+  <div id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="login-box">
+      <button type="button" class="login-close" onclick="closeLoginModal()" aria-label="Stäng">✕</button>
+      <div class="login-logo">
+        <img src="bilder/korpen.png" alt="Spökhotellet Korpen" class="login-logo-img" width="974" height="573" loading="lazy" decoding="async" onerror="this.style.display='none'">
+      </div>
+      <h2 class="login-title" id="loginTitle">Spökhotellet Korpen</h2>
+      <!-- Visas när personalen tittar på gästsidan men redan är inloggad (app.js, showGuestView) -->
+      <div id="loginBack" hidden>
+        <p class="login-subtitle">Personalingång. Du är redan inloggad.</p>
+        <p class="login-back-who">Inloggad som <strong id="loginBackName">Namn</strong></p>
+        <button type="button" class="login-submit" id="loginBackGo" onclick="leaveGuestView(true)">Fortsätt</button>
+        <div class="login-back-alt"><button type="button" onclick="loginSwitchPerson()">Byt person</button><button type="button" onclick="guestViewLogout()">Logga ut</button></div>
+        <p class="login-hint" id="loginBackLeft"></p>
+      </div>
+      <div id="loginFormPart">
+      <p class="login-subtitle">Ange namn och lösenord.</p>
+      <div class="login-field">
+        <label class="login-label" for="loginNameInput">Namn</label>
+        <input type="text" id="loginNameInput" class="login-input" placeholder="Ditt namn" autocomplete="username" autocorrect="off" autocapitalize="words" spellcheck="false">
+      </div>
+      <div class="login-field">
+        <label class="login-label" for="loginPasswordInput">Lösenord</label>
+        <input type="password" id="loginPasswordInput" class="login-input" placeholder="• • • • • •" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false">
+      </div>
+      <div class="login-error" id="loginError" role="alert"></div>
+      <button type="button" class="login-submit" onclick="submitLogin()">Träd in</button>
+      <p class="login-hint">Testkopia: logga in som Adam eller Testperson med lösenordet test.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOPPRAD FÖR PERSONALEN: meny, dagens status och användare ===== -->
+  <div class="topbar">
+    <a class="tb-brand" href="index.html" aria-label="Till Spökhotellet Korpen">KORPEN<span>personal · 1892</span></a>
+    <nav id="staffNav" class="staff-nav" aria-label="Personalmeny" hidden>
+      <button type="button" data-go="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Min sida</span><i class="sn-badge" id="snProfileBadge" hidden></i></button>
+      <button type="button" data-go="kassa" id="snKassa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="1"/><path d="M7 9V5h10v4M7 14h2M11 14h2M15 14h2M7 17h10"/></svg><span>Kassa</span></button>
+      <button type="button" data-go="inslapp" id="snInslapp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11v17M16 7l3 1v13M3 21h18"/><circle cx="13" cy="13" r="0.9" fill="currentColor"/></svg><span>Insläpp</span></button>
+      <button type="button" data-go="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Statistik</span></button>
+      <button type="button" data-go="admin" id="snAdmin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Hantera</span><i class="sn-badge" id="snAdminBadge" hidden></i></button>
+    </nav>
+    <div class="tb-status">
+      <button type="button" class="tb-chip" id="openBlock" onclick="maybeEditHours(event)" aria-label="Dagens öppettid"><span class="status-dot dead" id="tbOpenDot"></span><span class="open-label">Idag</span> <span id="openHoursText" class="open-time">Ingen info</span></button>
+      <button type="button" class="tb-chip" id="queueTopbar" onclick="maybeEditQueueTime(event)" aria-label="Kötid"><span class="open-label">Kö</span> <span id="queueTimeText">Ingen info</span><span id="queueAutoSymbol" class="tb-auto" title="Räknas automatiskt"></span></button>
+    </div>
+    <div class="user-menu">
+      <button type="button" id="loginBtn" onclick="openLoginModal()" style="display:inline-block;">Logga in</button>
+      <button type="button" id="logoutBtn" style="display:none;" aria-haspopup="true"><span id="logoutName">Namn</span><svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg><span id="msgBadgeDot" hidden></span></button>
+      <div id="userDropdown" class="dropdown">
+        <a href="index.html" target="_blank" rel="noopener" onclick="">Visa gästsidan</a>
+        <a href="#" onclick="selectMenu('logout');return false;">Logga ut</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LADDSKÄRM (visas bara när inga cachade uppgifter finns) ===== -->
+  <div id="welcomeLoading" role="status" aria-live="polite" hidden>
+    <div class="wl-card">
+      <svg class="wl-key" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="18" cy="18" r="10"/><circle cx="18" cy="18" r="4"/><path d="M25 25l24 24M36 36l5-5M42 42l5-5"/></svg>
+      <div class="wl-word"><span>Spökhotellet</span><strong>Korpen</strong></div>
+      <div class="wl-bar" aria-hidden="true"><span></span></div>
+      <p class="wl-text">Ett ögonblick. Receptionen hämtar dagens uppgifter…</p>
+    </div>
+  </div>
+
+  <!-- ===== LADDSKÄRM EFTER INLOGGNING (döljer hämtningen innan personalens sida visas) ===== -->
+  <div id="staffLoading" role="status" aria-live="polite" hidden>
+    <div class="wl-card">
+      <svg class="wl-key" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><circle cx="18" cy="18" r="10"/><circle cx="18" cy="18" r="4"/><path d="M25 25l24 24M36 36l5-5M42 42l5-5"/></svg>
+      <div class="wl-word"><span>Välkommen in</span><strong id="staffLoadingName">Korpen</strong></div>
+      <div class="wl-bar" aria-hidden="true"><span></span></div>
+      <p class="wl-text">Receptionen lägger fram dagens papper…</p>
+    </div>
+  </div>
+
+  <!-- ===== GÄSTSIDAN ===== -->
+  <div class="welcome-message" id="welcomeMessage">
+
+    <a class="gh-skip" href="#om">Till innehållet</a>
+
+    <!-- Toppmeny som följer med vid scroll -->
+    <header class="gh-nav" id="ghNav">
+      <div class="gh-progress" id="ghProgress" aria-hidden="true"></div>
+      <div class="gh-nav-inner">
+        <a class="gh-brand" href="#top" aria-label="Spökhotellet Korpen – till början">
+          <span class="gh-brand-top">Spökhotellet</span>
+          <span class="gh-brand-main">Korpen</span>
+        </a>
+        <nav class="gh-links" id="ghLinks" aria-label="Huvudmeny">
+          <a href="#besok" data-spy="besok">Besök &amp; priser</a>
+          <a href="?boka" class="js-book-link" hidden>Boka besök</a>
+          <a href="#gastbok" data-spy="gastbok">Gästbok</a>
+          <a href="#regler" data-spy="regler">Ordningsregler</a>
+          <a href="#arkiv" data-spy="arkiv">Historia</a>
+          <a href="#kontakt" data-spy="kontakt">Kontakt</a>
+          <button type="button" class="gh-links-staff" onclick="openLoginModal()">Personalingång</button>
+        </nav>
+        <div class="gh-actions">
+          <a class="gh-status" id="ghStatus" href="#besok" aria-live="polite">
+            <span class="gh-status-label" id="ghStatusLabel">Receptionen idag</span>
+            <span class="gh-status-value"><span class="status-dot dead" id="ghStatusDot"></span><span id="ghStatusText">–</span></span>
+          </a>
+          <button type="button" class="gh-burger" id="ghBurger" aria-expanded="false" aria-controls="ghLinks" aria-label="Öppna menyn">
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero -->
+    <section class="gh-hero" id="top">
+      <div class="gh-hero-frame" aria-hidden="true"></div>
+      <!-- EXPERIMENT: dammlager i hero (lager.css), reserv när three.js-scenen inte körs. Stäng av med ?lager=av -->
+      <div class="lx-scene" aria-hidden="true">
+        <div class="lx-layer lx-dust"></div>
+      </div>
+      <div class="welcome-hero">
+        <p class="welcome-hotel-name" id="welcomeHotelName">Välkommen</p>
+        <img id="welcomeKorpenLogo" src="bilder/korpen.png" alt="Spökhotellet Korpen" width="974" height="573" fetchpriority="high" onerror="this.style.display='none'">
+        <p class="gh-hero-title">Vågar ni checka in?</p>
+        <h1 id="welcomeHeadline"></h1>
+        <p class="welcome-tagline" id="welcomeTagline"></p>
+
+        <!-- Receptionens lägesrapport -->
+        <div class="welcome-status-row" id="welcomeStatusRow">
+          <div class="welcome-status-card">
+            <span class="welcome-status-label">Kötid</span>
+            <span class="welcome-status-value" id="queueTimeDisplay">
+              <span class="status-dot dead"></span>Ingen info
+            </span>
+          </div>
+          <div class="welcome-status-card">
+            <span class="welcome-status-label">Öppet idag</span>
+            <span class="welcome-status-value" id="welcomeOpenHoursText">Ingen info</span>
+          </div>
+          <div class="welcome-status-card gh-price-card" id="ghPriceCard" style="display:none;">
+            <span class="welcome-status-label">Entré</span>
+            <span class="welcome-status-value" id="ghPriceFrom"></span>
+          </div>
+        </div>
+
+        <a class="gh-hero-rating" id="ghHeroRating" href="#gastbok" hidden></a>
+        <div class="gh-hero-actions">
+          <a class="gh-btn" href="#besok">Planera ert besök <span aria-hidden="true">↓</span></a>
+          <a class="gh-btn gh-btn--line js-book-link" href="?boka" hidden>Boka besök</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="gh-ribbon" aria-hidden="true">
+      <span>Skräckattraktion</span>
+      <i>—</i>
+      <span>Spökhotellet Korpen · Grundat 2022</span>
+      <i>—</i>
+      <span>Byggd i en ladugård</span>
+    </div>
+
+    <main class="gh-main" id="ghMain">
+
+      <!-- Telegram (säsongsmeddelande från admin, dolt när tomt) -->
+      <aside class="gh-telegram gh-reveal" aria-label="Meddelande från hotellet">
+        <div class="gh-telegram-head">
+          <span class="gh-telegram-org">Telegrafverket</span>
+          <span class="gh-telegram-word">Telegram</span>
+          <span class="gh-telegram-to">Till hotellets gäster</span>
+        </div>
+        <div id="welcomeInfoText"></div>
+      </aside>
+
+      <!-- Om attraktionen -->
+      <section class="gh-section gh-intro" id="om">
+        <figure class="gh-postcard gh-reveal">
+          <img src="bilder/vykort-korpen.jpg" alt="Gammalt vykort: Hotell Korpens fasad en månljus höstkväll, med skylten Hotell Korpen, tända fönster, en stege mot väggen och cyklar vid muren." width="800" height="1200" loading="lazy" decoding="async">
+          <figcaption>Vykort från Hotell Korpen. Odaterat.</figcaption>
+          <!-- EXPERIMENT: en korp på väg ut ur vykortet (lager.css) -->
+          <img class="lx-perch lx-perch-postcard" src="bilder/lager/korp-vingar-upp.webp" alt="" width="509" height="520" loading="lazy" decoding="async" aria-hidden="true">
+        </figure>
+        <div class="gh-intro-text gh-reveal">
+          <span class="gh-kicker"><span class="gh-plate">N:o 1</span>Om attraktionen</span>
+          <h2 class="gh-title">Spökhotellet Korpen, ett fiktivt hotell och skräckattraktion</h2>
+          <p>Spökhotellet Korpen är en skräckattraktion som ni går igenom till fots. Den är byggd i en ladugård, som vi har inrett till det fiktiva Hotell Korpen från 1930‑talet.</p>
+          <p>Där inne möter ni hotellets personal och gäster, och allt är inte som det ska. Ni kan inte boka rum eller övernatta hos oss. Det enda ni checkar in för är skräcken.</p>
+          <ul class="gh-facts">
+            <li><span>Vad</span>Skräckattraktion att gå igenom</li>
+            <li><span>Var</span>I en ladugård</li>
+            <li><span>Biljett</span>Köps på plats i receptionen</li>
+          </ul>
+          <a class="gh-link gh-intro-link" href="#besok">Priser &amp; öppettider ↓</a>
+        </div>
+      </section>
+
+      <!-- Besök & priser -->
+      <section class="gh-section" id="besok">
+        <header class="gh-section-head gh-reveal">
+          <span class="gh-kicker"><span class="gh-plate">N:o 2</span>Receptionen</span>
+          <h2 class="gh-title">Inför ert besök.</h2>
+          <p class="gh-sub">Priser, öppethållande och vad som är bra att veta.</p>
+        </header>
+        <div class="gh-visit">
+          <div class="gh-ticket gh-reveal">
+            <div class="gh-tariff">
+              <div class="gh-tariff-head"><span>Hotell Korpen</span><span>Tariff</span></div>
+              <span class="gh-card-kicker">Välkommen att checka in</span>
+              <h3 class="gh-card-title">Biljettpriser</h3>
+              <div class="ws-prices" id="wsPrices"></div>
+              <p class="gh-tariff-note">Avgiften erlägges i receptionen vid incheckning.</p>
+            </div>
+            <div class="gh-stub-slot">
+              <button type="button" class="gh-stub" id="ghStub" aria-label="Kontrollavi">
+                <span class="gh-stub-face gh-stub-front"><span class="gh-stub-kicker">Kontrollavi · behålles</span><span class="gh-stub-no">N:o <span id="ghStubNo">0001</span></span></span>
+                <span class="gh-stub-face gh-stub-back" aria-hidden="true">HJÄLP!</span>
+              </button>
+            </div>
+          </div>
+          <div class="gh-visit-col">
+          <div class="gh-letter gh-reveal">
+            <div class="gh-letter-head">
+              <span class="gh-letter-name">Hotell Korpen</span>
+              <span class="gh-letter-sub">Meddelande från receptionen</span>
+            </div>
+            <span class="gh-card-kicker">Öppethållande</span>
+            <h3 class="gh-card-title">När öppnas dörrarna?</h3>
+            <p class="gh-letter-today"><span id="ghLetterToday">–</span></p>
+            <div id="wsOpenDates"></div>
+            <p class="gh-letter-social">Öppettiderna kungöras även på <a class="js-social-ig" target="_blank" rel="noopener">Instagram</a> och <a class="js-social-fb" target="_blank" rel="noopener">Facebook</a>.</p>
+            <p class="gh-letter-sign">Med vänlig hälsning,<br><em>Receptionen</em></p>
+          </div>
+          <a class="gh-btn gh-book-cta js-book-link" href="?boka" hidden>Boka besök <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="gh-faq gh-reveal" id="fragor">
+          <h3 class="gh-faq-title">Bra att veta före ankomsten</h3>
+          <div class="welcome-info-panel" id="welcomeInfoPanel">
+            <div id="welcomeFaqContent"></div>
+          </div>
+        </div>
+
+        <!-- Hur läskigt är det? Ett registerkort som gästen fyller i -->
+        <form class="gh-regcard gh-reveal" id="ghQuiz" aria-labelledby="ghQuizTitle">
+          <div class="gh-regcard-head">
+            <span>Hotell Korpen</span>
+            <span>Registerkort N:o <span id="ghQuizNo">—</span></span>
+          </div>
+          <h3 class="gh-regcard-title" id="ghQuizTitle">Hur läskigt är det?</h3>
+          <p class="gh-regcard-lead">Fyll i kortet, så ger receptionen ett råd inför besöket.</p>
+          <fieldset class="gh-regcard-q">
+            <legend>1. Vilka ingå i sällskapet?</legend>
+            <label><input type="radio" name="who" value="0"><span>Endast vuxna</span></label>
+            <label><input type="radio" name="who" value="1"><span>Tonåringar</span></label>
+            <label><input type="radio" name="who" value="2"><span>Yngre barn</span></label>
+          </fieldset>
+          <fieldset class="gh-regcard-q">
+            <legend>2. Hur lätt bli ni rädda?</legend>
+            <label><input type="radio" name="fear" value="0"><span>Knappast alls</span></label>
+            <label><input type="radio" name="fear" value="1"><span>Något</span></label>
+            <label><input type="radio" name="fear" value="2"><span>Mycket</span></label>
+          </fieldset>
+          <fieldset class="gh-regcard-q">
+            <legend>3. Tåla ni mörker och plötsliga ljud?</legend>
+            <label><input type="radio" name="dark" value="0"><span>Gärna</span></label>
+            <label><input type="radio" name="dark" value="1"><span>Kanske</span></label>
+            <label><input type="radio" name="dark" value="2"><span>Helst inte</span></label>
+          </fieldset>
+          <div class="gh-regcard-result" id="ghQuizResult" aria-live="polite" hidden></div>
+          <div class="gh-regcard-foot">
+            <button type="submit" class="gh-btn gh-btn-small">Lämna in kortet</button>
+            <button type="reset" class="gh-regcard-reset">Fyll i på nytt</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Bokningssidan (bokning.js): visas bara på index.html?boka, då resten av gästsidan döljs -->
+      <section class="gh-section gh-booking" id="boka" hidden>
+        <header class="gh-section-head">
+          <a class="gh-link bk-back" href="index.html">← Till startsidan</a>
+          <span class="gh-kicker">Receptionen · Bokning</span>
+          <h2 class="gh-title">Boka ert besök.</h2>
+          <p class="gh-sub">Välj dag och tid, så håller receptionen tiden åt er. Betalning sker på plats. Ni är också välkomna utan bokning, kön brukar vara kort.</p>
+        </header>
+        <div class="bk-card" id="bkCard"></div>
+      </section>
+
+      <!-- Gästboken -->
+      <section class="gh-section gh-guestbook" id="gastbok">
+        <div class="gh-ledger gh-reveal">
+          <div class="gh-ledger-head">
+            <span class="gh-ledger-kicker">Hotell Korpen · Gästbok</span>
+            <h2 class="gh-ledger-title">Ett ord efter utcheckningen.</h2>
+          </div>
+          <div id="welcomeReviews"></div>
+          <div class="gh-ledger-foot">
+            <a class="gh-btn gh-btn-small" href="?review">Skriv i gästboken</a>
+            <!-- EXPERIMENT: fjäderpennan ligger bredvid gästboken (lager.css) -->
+            <img class="lx-quill" src="bilder/lager/fjaderpenna.webp" alt="" width="400" height="675" loading="lazy" decoding="async" aria-hidden="true">
+          </div>
+        </div>
+      </section>
+
+      <!-- Ordningsregler -->
+      <section class="gh-section" id="regler">
+        <div class="gh-notice gh-reveal">
+          <span class="gh-notice-top">Anslag</span>
+          <h2 class="gh-notice-title">Ordningsregler</h2>
+          <p class="gh-notice-sub">för hotellets gäster</p>
+          <ol class="gh-notice-list">
+            <li><span>§ 1</span>Samtliga gäster anmäla sig i receptionen och erlägga avgift före inträdet.</li>
+            <li><span>§ 2</span>Sällskap ombedes hålla samman. Korridorerna äro mörka.</li>
+            <li><span>§ 3</span>Gästerna ombedes icke vidröra hotellets personal eller inredning.</li>
+            <li><span>§ 4</span>Den som ej önskar bli skrämd ombedes vänta utanför hotellet.</li>
+          </ol>
+          <p class="gh-notice-sign">Direktionen</p>
+        </div>
+      </section>
+
+      <!-- Berättelsen: ur hotellets arkiv -->
+      <section class="gh-section gh-archive" id="arkiv">
+        <div class="gh-archive-text gh-reveal">
+          <span class="gh-tab">Ur hotellets arkiv · Mapp 1936</span>
+          <h2 class="gh-title">Sedan 1892 har Hotellet Korpen tagit emot gäster. <span class="gh-hand">Somliga stannade.</span></h2>
+          <p>Hotell Korpen byggdes av herr Arvid Janson och drevs av familjen i över fyrtio år. Hösten 1936 hände något i huset som tidningarna aldrig riktigt kunde förklara.</p>
+          <p>Personalen står, som förr, till er tjänst. Skulle någon av dem plötsligt bli stående och stirra tomt framför sig, ber vi er vänligen att inte störa.</p>
+          <figure class="gh-photo">
+            <div class="gh-photo-img">
+              <img src="bilder/personalen-1936.jpg" alt="Hotell Korpens personal uppställd i en korridor: kocken, två städerskor, en portier i hatt och två unga män i hotelluniform." width="1100" height="733" loading="lazy" decoding="async">
+            </div>
+            <figcaption>Personalen samlad i korridoren, sommaren 1921.</figcaption>
+          </figure>
+        </div>
+        <div class="gh-archive-papers">
+        <figure class="gh-clipping gh-reveal">
+          <div class="gh-clipping-meta"><span>N:r 272</span><span>Pris 10 öre</span></div>
+          <div class="gh-clipping-masthead">Nordstads Tidning</div>
+          <div class="gh-clipping-date">Måndagen den 23 november 1936</div>
+          <h3 class="gh-clipping-title">Oväder över Hotell Korpen</h3>
+          <p class="gh-clipping-deck">Fönsterrutor krossade. Direktören vill ej uttala sig.</p>
+          <div class="gh-clipping-body">
+            <p>Under natten till i dag drog ett oväder av sällsynt styrka in över trakten. Grannar till Hotell Korpen uppgiva, att marken skakade och att ljus syntes i samtliga fönster långt efter det att huset släckts.</p>
+            <p>Då vår medarbetare i morse besökte platsen, befunnos flera rutor på andra våningen krossade. Glaset låg, märkligt nog, ute på gatan.</p>
+            <p>Direktör Janson har ej velat lämna några upplysningar. Kökschefen Ahlberg, som anträffades i köksingången, stod länge tyst och tycktes ej höra frågan.</p>
+            <p id="ghClipLast">Hotellet mottager gäster som vanligt.</p>
+          </div>
+          <span class="gh-clipping-stamp" aria-hidden="true">Arkivexemplar</span>
+        </figure>
+        <figure class="gh-clipping gh-clipping-ad gh-reveal" aria-label="Annons för Hotell Korpen">
+          <div class="gh-ad-kicker">Annons</div>
+          <img class="gh-ad-logo" src="bilder/hotell-korpen.png" alt="Hotell Korpen" width="600" height="316" loading="lazy" decoding="async">
+          <p class="gh-ad-line">Moderna rum med varmt och kallt vatten<br>Förnämligt kök · Telefon 272</p>
+          <p class="gh-ad-foot">Resande hälsas välkomna. <em>A. Janson.</em></p>
+        </figure>
+        </div>
+      </section>
+
+
+
+      <!-- Korrespondens -->
+      <section class="gh-section gh-contact" id="kontakt">
+        <div class="gh-contact-text gh-postcard-back gh-reveal">
+          <span class="gh-postmark" aria-hidden="true"><span>Spökhotellet</span><b>2022</b><span>Korpen</span></span>
+          <!-- EXPERIMENT: en korp som bär bud (lager.css) -->
+          <img class="lx-perch lx-perch-letter" src="bilder/lager/korp-glidflykt.webp" alt="" width="520" height="340" loading="lazy" decoding="async" aria-hidden="true">
+          <span class="gh-kicker">Korrespondens</span>
+          <h2 class="gh-title">Hotellet har mer att berätta.</h2>
+          <p class="gh-sub">Följ Korpen för nyheter, öppettider och glimtar från hotellet. Frågor inför besöket besvaras gärna på Instagram och Facebook.</p>
+          <div class="welcome-social" id="welcomeSocial">
+            <a id="socialIgBtn" class="social-btn" href="#" target="_blank" rel="noopener" style="display:none;">Instagram <span aria-hidden="true">↗</span></a>
+            <a id="socialFbBtn" class="social-btn" href="#" target="_blank" rel="noopener" style="display:none;">Facebook <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="gh-footer">
+      <div class="gh-footer-inner">
+        <span class="gh-brand gh-footer-brand"><span class="gh-brand-top">Spökhotellet</span><span class="gh-brand-main">Korpen</span></span>
+        <p class="gh-footer-small">En skräckattraktion i en ladugård. Hotell Korpen och dess historia är påhittade.</p>
+        <button type="button" class="welcome-staff-btn" onclick="openLoginModal()">Personalingång →</button>
+      </div>
+    </footer>
+
+    <a href="#top" class="gh-to-top" id="ghToTop" aria-label="Tillbaka till början">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 13V1M1 7l6-6 6 6"/></svg>
+    </a>
+  </div>
+
+  <!-- ===== KÖTID ===== -->
+  <!-- Fälls ned under kötiden i topbaren (app.js, maybeEditQueueTime) -->
+  <div id="queueMenu" role="dialog" aria-label="Ändra kötid">
+    <div class="qm-head"><span class="qm-title">Kötid</span><span class="qm-status" id="queueStatusRow">↺ Auto</span></div>
+    <div class="qm-grid">
+      <button type="button" class="qm-auto" data-q="__auto__">↺ Auto <small>räknas från kön</small></button>
+      <button type="button" data-q="0–5 min">0–5 min</button>
+      <button type="button" data-q="5–10 min">5–10 min</button>
+      <button type="button" data-q="10–15 min">10–15 min</button>
+      <button type="button" data-q="15–20 min">15–20 min</button>
+      <button type="button" data-q="20–25 min">20–25 min</button>
+      <button type="button" data-q="25–30 min">25–30 min</button>
+      <button type="button" class="qm-closed" data-q="Tillfälligt Stängt">Tillfälligt stängt</button>
+      <button type="button" class="qm-closed" data-q="Stängt för kvällen">Stängt för idag</button>
+      <button type="button" class="qm-closed" data-q="Stängt">Stängt</button>
+    </div>
+    <p class="qm-note">En vald tid gäller i 5 minuter, sedan räknas kön automatiskt igen. Stängt gäller tills någon väljer något annat.</p>
+  </div>
+
+  <!-- ===== ADMIN ===== -->
+  <div id="adminSettings">
+    <header class="rx-head">
+      <p class="rx-kicker" id="admDateLine">Receptionen</p>
+      <h3>Hantera</h3>
+    </header>
+
+    <!-- Menyn: läget för dagen finns på Min sida; här planerar och ställer man in. På mobilen fälls menyn ut från knappen. -->
+    <nav class="adm-nav" id="admNav" aria-label="Hantera">
+      <button type="button" class="adm-nav-toggle" id="admNavToggle" aria-expanded="false" aria-controls="admNav"><span id="admNavCurrent">Kalender</span><span class="adm-nav-toggle-hint">Alla sidor</span></button>
+      <div class="adm-nav-group"><span class="adm-nav-label">Planera</span>
+        <button type="button" data-adm="schema">Kalender</button>
+        <button type="button" data-adm="bokning">Bokningar</button>
+        <button type="button" data-adm="personal">Personal</button>
+      </div>
+      <div class="adm-nav-group"><span class="adm-nav-label">Försäljning</span>
+        <button type="button" data-adm="produkter">Produkter &amp; priser</button>
+        <button type="button" data-adm="ekonomi">Ekonomi</button>
+        <button type="button" data-adm="loner">Löner</button>
+      </div>
+      <div class="adm-nav-group"><span class="adm-nav-label">Gästerna</span>
+        <!-- Testkopia: Redigera sidan ändrar den gamla gästsidans texter, inte den nya index.html. Dold tills den kopplas till den nya sidan. -->
+        <button type="button" data-adm="sidan" hidden>Redigera sidan</button>
+        <button type="button" data-adm="recensioner">Recensioner <span class="adm-badge" id="admReviewBadge" hidden></span></button>
+      </div>
+      <div class="adm-nav-group"><span class="adm-nav-label">Teknik</span>
+        <button type="button" data-adm="skarmar">Skärmar &amp; enheter</button>
+      </div>
+      <div class="adm-nav-foot"><button type="button" data-adm="kopia">Säkerhetskopia</button><button type="button" data-adm="logg">Ändringslogg</button></div>
+    </nav>
+
+    <div class="adm-main">
+    <section class="adm-panel" data-panel="schema" id="admSchema" aria-label="Kalender" hidden></section>
+    <section class="adm-panel" data-panel="bokning" id="admBokning" aria-label="Bokningar" hidden></section>
+
+    <div class="section adm-panel" data-panel="personal" hidden>
+      <h4 class="adm-panel-title">Personal</h4>
+      <div id="personalContent" class="content"></div>
+      <!-- Uppgifter och kompetenser (förut egen flik, Listor). Ritas av admRenderLists i admin.js. -->
+      <h4 class="adm-panel-title adm-sub-title">Uppgifter &amp; kompetenser</h4>
+      <div id="admListor"></div>
+    </div>
+
+    <div class="section adm-panel" data-panel="produkter" hidden>
+      <h4 class="adm-panel-title">Produkter &amp; priser</h4>
+      <div id="admProdukter"></div>
+    </div>
+
+    <!-- Översikt (enheter och webbesök), kassaenheter, köskärmen och kundskärmen. Ritas av kod/skarmar.js. -->
+    <section class="adm-panel" data-panel="skarmar" id="admSkarmar" aria-label="Skärmar och enheter" hidden></section>
+
+    <div class="section adm-panel" data-panel="recensioner" hidden>
+      <h4 class="adm-panel-title">Recensioner</h4>
+      <div id="reviewsContent" class="content"></div>
+    </div>
+
+    <div class="section adm-panel" data-panel="loner" hidden>
+      <h4 class="adm-panel-title">Löner</h4>
+      <div id="lonContent" class="content"></div>
+    </div>
+    <section class="adm-panel" data-panel="sidan" id="admSidan" aria-label="Redigera sidan" hidden></section>
+    <section class="adm-panel" data-panel="logg" id="admLogg" aria-label="Ändringslogg" hidden></section>
+    <section class="adm-panel" data-panel="ekonomi" id="admEkonomi" aria-label="Ekonomi" hidden></section>
+    <section class="adm-panel" data-panel="kopia" id="admKopia" aria-label="Säkerhetskopia" hidden></section>
+    </div>
+  </div>
+
+  <!-- ===== MIN SIDA ===== -->
+  <div id="profileContainer" class="theme-default">
+    <h2 id="welcomeUser">Välkommen</h2>
+
+    <div class="profile-columns">
+      <div class="profile-col-left">
+        <!-- Dagens status — fylls av loadProfile -->
+        <div id="todayWorkSection" class="profile-block">
+          <div class="profile-row">
+            <span class="profile-label">Arbetstid</span>
+            <span class="profile-value" id="myHours">–</span>
+          </div>
+          <div class="profile-row">
+            <span class="profile-label">Uppgift</span>
+            <span class="profile-value" id="myTask">–</span>
+          </div>
+          <p id="myTaskDesc" class="profile-task-desc" style="display:none;"></p>
+        </div>
+        <p id="myLedigMsg" class="profile-ledig" style="display:none;">Ledig idag</p>
+
+        <!-- Kommande pass — fylls av loadProfile -->
+        <div id="upcomingShiftsSection"></div>
+      </div>
+
+      <div class="profile-col-right">
+        <div id="skillsSection" class="profile-block">
+          <div class="profile-row">
+            <span class="profile-label">Kompetenser</span>
+            <span id="skillsList" class="row muted">–</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meddelandesektion — fylls av JS beroende på roll -->
+    <div id="staffMsgSection"></div>
+
+
+  </div>
+
+  <!-- ===== TANGENTBORDS-OVERLAY ===== -->
+  <div id="kbHelp" hidden aria-label="Tangentbordsgenvägar">
+    <div class="kb-col">
+      <div class="kb-section">Kassa</div>
+      <div id="kbProductRows"></div>
+      <div class="kb-row"><kbd>+</kbd><span>50% rabatt</span></div>
+      <div class="kb-row"><kbd>⌫</kbd><span>Ångra senaste</span></div>
+      <div class="kb-row"><kbd>Esc</kbd><span>Töm kassan</span></div>
+      <div class="kb-row"><kbd>⇧ Esc</kbd><span>Lås kassan</span></div>
+      <div class="kb-row"><kbd>Enter</kbd><span>Genomför köp</span></div>
+    </div>
+    <div class="kb-divider"></div>
+    <div class="kb-col">
+      <div class="kb-section">Betalning</div>
+      <div class="kb-row"><kbd>1</kbd><span>Swish</span></div>
+      <div class="kb-row"><kbd>2</kbd><span>Kort</span></div>
+      <div class="kb-row"><kbd>3</kbd><span>Kontant</span></div>
+      <div class="kb-row"><kbd>Enter</kbd><span>Bekräfta</span></div>
+      <div class="kb-row"><kbd>Esc</kbd><span>Avbryt</span></div>
+    </div>
+  </div>
+
+  <!-- ===== KASSA ===== -->
+  <div id="kassaContainer">
+    <h1><button type="button" id="displayBtn" onclick="toggleDisplayBtn()" title="Koppla kundskärm" aria-label="Koppla kundskärm"><svg width="13" height="11" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="1" width="24" height="16" rx="2"/><path d="M9 21h8M13 17v4"/></svg></button><span class="kassa-title">Kassa</span><button type="button" id="kassaLockBtn" onclick="lockKassa()" title="Lås kassan" aria-label="Lås kassan"><svg width="11" height="13" viewBox="0 0 22 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="16" height="13" rx="2"/><path d="M7 11V7a4 4 0 0 1 8 0v4"/></svg></button><button type="button" id="kassaSoundBtn" onclick="toggleKassaSound()" aria-pressed="true" title="Ljud vid köp: på" aria-label="Ljud vid köp"><svg width="13" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z"/><path class="snd-wave" d="M13 7a4 4 0 0 1 0 6"/><path class="snd-x" d="M13.5 7.5l4 5M17.5 7.5l-4 5"/></svg></button><button type="button" id="kbHelpBtn" onclick="toggleKbHelp()" title="Tangentbordsgenvägar" aria-label="Visa tangentbordsgenvägar">?</button></h1>
+    <div class="u-text-center" style="margin:-10px 0 12px;"><span class="u-f-mono u-fs-13 u-ls-0_5" id="kassaClock" style="opacity:0.35;"></span></div>
+    <div id="closedMessage">Kassan är stängd</div>
+    <div id="deviceNotRegisteredMessage">Denna enhet är inte registrerad som kassaenhet</div>
+    <!-- Produkter och varukorg; på liggande skärm två kolumner utan scroll, och bokningarna i en egen flik (app.css, KASSA PÅ IPAD) -->
+    <div class="kassa-body">
+    <div class="kassa-pick" data-tab="pick">
+    <div class="kassa-tabs" id="kassaTabs" role="tablist" aria-label="Kassan" hidden><button type="button" role="tab" data-kassa-tab="pick" aria-selected="true">Biljetter</button><button type="button" role="tab" data-kassa-tab="book" aria-selected="false">Bokningar <span class="kassa-tab-count" id="kassaTabCount"></span></button></div>
+    <div class="bk-kassa" id="kassaBookings" hidden></div>
+    <div class="products"></div>
+    <button type="button" id="discountBtn" title="Använd 50% rabatt en gång på denna kund">50% rabatt (1 gång)</button>
+    </div>
+    <div id="cartFooter">
+      <table class="cart-table">
+        <thead><tr><th>Produkt</th><th>Antal</th><th>Pris</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="cartSummary" class="cart-summary" aria-live="polite"></div>
+      <div id="total">Totalt: 0 kr</div>
+      <button type="button" id="checkout" disabled>Genomför köp</button>
+    </div>
+    </div>
+    <div id="logSummary"></div>
+    <div id="logEntries"></div>
+
+  </div>
+
+  <!-- ===== KASSA LOCK SCREEN ===== -->
+  <div id="kassaLockModal" role="dialog" aria-modal="true" aria-label="Kassan är låst">
+    <div class="kassa-lock-box">
+      <!-- Låset med nyckel; animeras medan inloggningen kontrolleras (app.css, KASSALÅSETS NYCKEL) -->
+      <div class="kassa-lock-icon"><svg class="kl-lock" width="44" height="52" viewBox="0 0 44 52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="kl-shackle" d="M13 23V15a9 9 0 0 1 18 0v8"/><rect class="kl-body" x="6" y="23" width="32" height="25" rx="2"/><path class="kl-hole" d="M22 32.5v6"/><circle class="kl-hole" cx="22" cy="32" r="2.4"/><g class="kl-key"><circle cx="38" cy="32" r="4.6"/><circle cx="38" cy="32" r="1.4"/><path d="M22 32h11.4M25.5 32v3.5M28.5 32v2.5"/></g></svg></div>
+      <!-- Nyckelbrickan som svänger in när upplåsningen gått igenom -->
+      <div class="kl-welcome" aria-live="polite">
+        <div class="kl-tag"><span class="kl-tag-room" id="klWelcomeRoom"></span><span class="kl-tag-hi" id="klWelcomeHi"></span><strong id="klWelcomeName"></strong><small id="klWelcomeSub"></small></div>
+      </div>
+      <p class="kassa-lock-label">Kassan är låst</p>
+      <div class="kassa-lock-user-row">
+        <button type="button" class="kassa-lock-user-btn" id="kassaLockUserName" onclick="toggleLockUserSwitch()" title="Byt personal">Namn <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 1l4 4 4-4"/></svg></button>
+      </div>
+      <div id="kassaLockSwitchList" class="kassa-lock-switch-list" style="display:none;"></div>
+      <input type="password" id="kassaLockPw" class="login-input u-mt-14" placeholder="• • • • • •" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <div class="login-error" id="kassaLockError" role="alert"></div>
+      <button type="button" class="login-submit" onclick="submitLockUnlock()">Lås upp</button>
+    </div>
+  </div>
+
+  <!-- ===== BETALA-MODAL ===== -->
+  <div id="payModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+    <div class="modal">
+      <h3 id="payTitle">Välj betalningsmetod</h3>
+      <div id="paySum" class="tiny u-mb-8"></div>
+      <p id="payTicketReminder" class="pay-ticket-reminder" style="display:none;">Efter betalningen: glöm inte att lämna ut biljetterna till gästen.</p>
+      <!-- Inget betalsätt är förvalt: Bekräfta går att trycka på först när personalen valt hur gästen betalar -->
+      <p id="payPickHint" class="pay-pick-hint">Tryck på hur gästen betalar. Valet går direkt vidare.</p>
+      <div class="row u-gap-12 u-mb-8">
+        <label class="pill"><input type="radio" name="payModal" value="Swish"> Swish</label>
+        <label class="pill"><input type="radio" name="payModal" value="Kort"> Kort</label>
+        <label class="pill"><input type="radio" name="payModal" value="Kontant"> Kontant</label>
+      </div>
+      <div class="actions">
+        <button type="button" id="payCancel" class="btn" onclick="closePayModal()">Avbryt</button>
+        <button type="button" id="payConfirm" class="btn btn-green" onclick="handlePayConfirm()" disabled>Bekräfta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== KONTANT-MODAL ===== -->
+  <div id="kontantModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal" style="width:min(400px,96vw);">
+      <h3 class="u-m-0-0-14 u-f--label">Kontantbetalning</h3>
+      <div class="u-mb-10 u-fs-13" id="kontantItems"></div>
+      <div class="u-col u-gap-8 u-f--label" style="border-top:1px solid rgba(221,227,220,0.15);padding-top:10px;display:flex;">
+        <div class="u-jc-between u-fs-13" id="kontantDiscountRow" style="display:none;color:rgba(150,255,150,0.85);"><span>Rabatt (50%)</span><strong id="kontantDiscountAmt"></strong></div>
+        <div class="u-jc-between u-fs-1_1r" style="display:flex;"><span>Att betala</span><strong id="kontantTotal">–</strong></div>
+        <div class="u-jc-between u-ai-center u-gap-8" style="display:flex;">
+          <label class="u-fs-14" style="white-space:nowrap;">Mottaget (kr)</label>
+          <input id="kontantReceivedInput" class="input u-text-right u-fs-1_1r" type="number" min="0" step="1" placeholder="0" oninput="updateKontantChange()" style="width:120px;">
+        </div>
+        <div class="u-jc-between u-ai-center u-fs-1_3r" style="display:flex;border-top:1px solid rgba(221,227,220,0.15);padding-top:8px;">
+          <div class="u-ai-center u-gap-8" style="display:flex;">
+            <span id="kontantChangeLabel">Växel</span>
+            <button type="button" class="u-fs-11 u-pointer" id="dricksToggleBtn" onclick="toggleDricksMode()" style="display:none;padding:2px 8px;background:rgba(255,200,80,0.12);border:1px solid rgba(255,200,80,0.35);color:rgba(255,200,80,0.85);border-radius:4px;font-family:inherit;">Gästen ger dricks</button>
+          </div>
+          <strong class="u-text-right" id="kontantChange" style="min-width:80px;">–</strong>
+        </div>
+      </div>
+      <div class="row u-jc-end u-gap-10 u-mt-16">
+        <button type="button" class="btn btn-danger" onclick="handleKontantNo()">Avbryt</button>
+        <button type="button" class="btn btn-green" onclick="handleKontantYes()">Genomfört</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BEKRÄFTA-MODAL (Kort & Swish) ===== -->
+  <div id="approveModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="approveTitle">
+    <div class="modal">
+      <h3 id="approveTitle">Bekräftelse av godkänt köp</h3>
+      <div class="tiny u-mb-14" id="approveMeta">–</div>
+      <div class="row u-jc-end u-gap-10">
+        <button type="button" id="approveNo" class="btn btn-danger" onclick="handleApproveNo()">Avböj</button>
+        <button type="button" id="approveYes" class="btn btn-green" onclick="handleApproveYes()">Godkänt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VÄXEL-MODAL (Kontant) ===== -->
+  <div id="vaxelModal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal" style="width:min(420px,96vw);">
+      <h3 class="u-m-0-0-14 u-f--label">Kontantbetalning</h3>
+      <div class="u-fs-13 u-mb-10" id="vaxelItems"></div>
+      <div class="u-col u-gap-6 u-mb-16" style="border-top:1px solid rgba(221,227,220,0.15);padding-top:10px;display:flex;">
+        <div class="u-jc-between u-fs-13" id="vaxelDiscountRow" style="display:none;color:rgba(150,255,150,0.85);"><span>Rabatt (50%)</span><strong id="vaxelDiscountAmt"></strong></div>
+        <div class="u-jc-between u-fs-1_1r" style="display:flex;"><span>Att betala</span><strong id="vaxelTotal">–</strong></div>
+        <div class="u-jc-between u-fs-1_1r" style="display:flex;"><span>Mottaget</span><strong id="vaxelMottaget">–</strong></div>
+        <div class="u-jc-between u-ai-center u-fs-1_5r" style="display:flex;font-weight:bold;border-top:1px solid rgba(221,227,220,0.15);padding-top:8px;">
+          <span>Ge tillbaka</span><span id="vaxelBelopp" style="color:var(--ok);">0 kr</span>
+        </div>
+      </div>
+      <div class="row u-jc-end u-gap-10">
+        <button type="button" id="vaxelNo" class="btn btn-danger" onclick="handleVaxelNo()">Avbryt</button>
+        <button type="button" id="vaxelYes" class="btn btn-green" onclick="handleVaxelYes()">Genomfört</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DAG-SAMMANFATTNING MODAL ===== -->
+  <div id="daySummaryModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="daySummaryTitle" onclick="if(event.target===this)closeDaySummaryModal()">
+    <div class="modal sx-modal">
+      <header class="sx-sum-head"><h3 id="daySummaryTitle"></h3><span id="daySummarySubtitle"></span></header>
+      <div id="daySummaryContent"></div>
+      <div class="actions u-mt-18">
+        <button type="button" class="btn" onclick="exportDay(window._daySummaryDate,'copy')">Kopiera som text</button>
+        <button type="button" class="btn" onclick="closeDaySummaryModal()">Stäng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RADERA DAG-MODAL ===== -->
+  <div id="deleteDayModal" class="modal-overlay" role="dialog" aria-modal="true" onclick="if(event.target===this)closeDeleteDayModal()" onkeydown="if(event.key==='Escape'){closeDeleteDayModal();}else if(event.key==='Enter'&&document.getElementById('deleteDayStep2').style.display!=='none'){event.preventDefault();executeDayDeletion();}">
+    <div class="modal" style="width:min(380px,96vw);">
+      <!-- Steg 1: lösenord -->
+      <div id="deleteDayStep1">
+        <h3 class="u-m-0-0-6 u-f--label">Radera dag</h3>
+        <p id="deleteDayLabel" class="tiny muted u-m-0-0-16"></p>
+        <div class="login-field">
+          <label class="login-label" for="deleteDayPassInput">Ditt lösenord</label>
+          <input type="password" id="deleteDayPassInput" class="input u-w100" placeholder="• • • • • •" autocomplete="current-password" autocorrect="off" autocapitalize="none" spellcheck="false" onkeydown="if(event.key==='Enter'){event.stopPropagation();confirmDeleteDay();}">
+        </div>
+        <div class="u-fs-12 u-mt-4" id="deleteDayError" style="color:#e05c5c;min-height:18px;"></div>
+        <div class="actions u-mt-14">
+          <button type="button" class="btn" onclick="closeDeleteDayModal()">Avbryt</button>
+          <button type="button" class="btn btn-danger" onclick="confirmDeleteDay()">Radera</button>
+        </div>
+      </div>
+      <!-- Steg 2: bekräftelse -->
+      <div id="deleteDayStep2" style="display:none;">
+        <h3 class="u-m-0-0-10 u-f--label">Är du säker?</h3>
+        <p id="deleteDayConfirmLabel" class="tiny muted u-m-0-0-20"></p>
+        <div class="actions">
+          <button type="button" class="btn" onclick="closeDeleteDayModal()">Avbryt</button>
+          <button type="button" class="btn btn-danger" onclick="executeDayDeletion()">Ja, radera</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== STATISTIK ===== -->
+  <div id="statsContainer" style="display:none;max-width:820px;margin:40px auto;">
+    <div class="section">
+      <header class="rx-head"><h3>Statistik</h3></header>
+      <div id="statsContent">
+        <div id="cockpitWrap"></div>
+        <div id="statsList"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="kod/sidtext.js"></script>
+  <script src="kod/ui.js"></script>
+  <script src="kod/statistik.js"></script>
+  <script src="kod/qr.js"></script>
+  <script src="kod/app.js"></script>
+  <script src="kod/lon.js"></script>
+  <script src="kod/skarmar.js"></script>
+  <script src="kod/admin.js"></script>
+  <script src="kod/bokning.js"></script>
+  <script src="kod/minsida.js"></script>
+  <script src="kod/kopia.js"></script>
+  <script src="kod/guest.js"></script>
+  <!-- EXPERIMENT: three.js-scen i hero (ficklampa och damm). Stäng av med ?3d=av -->
+  <script>
+    // Testkopia: temat behöver veta om någon är inloggad (för bakgrunden bakom inloggningen)
+    (function(){ var f=function(){ document.body.classList.toggle('tk-in', !!(document.getElementById('logoutBtn')||{}).offsetParent || document.getElementById('staffNav')&&!document.getElementById('staffNav').hidden); }; f(); setInterval(f,500); })();
+  </script>
+
+  <!-- ===== KUNDSKÄRM (iPhone-display) ===== -->
+  <div class="u-f--label u-ai-stretch" id="customerDisplayView" style="display:none;position:fixed;inset:0;background:var(--soot);color:var(--cream);z-index:9999;flex-direction:row;box-sizing:border-box;">
+
+    <!-- Vänster: innehåll -->
+    <div class="u-flex1 u-col u-jc-center" style="display:flex;padding:48px 40px;">
+      <div class="u-col" id="cdIdle">
+        <div class="u-fs-2r u-ls-2" id="cdIdleHotelName" style="line-height:1.3;">Välkommen till Spökhotellet Korpen</div>
+      </div>
+      <div class="u-col u-w100" id="cdCart" style="display:none;">
+        <div class="u-w100" id="cdItems"></div>
+        <div class="u-mt-20 u-jc-end" style="border-top:1px solid rgba(221,227,220,0.2);padding-top:16px;display:flex;">
+          <div class="u-fs-2_2r u-ls-1" id="cdTotal"></div>
+        </div>
+      </div>
+      <div class="u-col" id="cdTack" style="display:none;">
+        <div class="u-fs-2_5r u-ls-1" id="cdTackName">Tack för besöket!</div>
+        <div class="u-fs-1r u-mt-14 u-ls-1" id="cdTackSub" style="color:rgba(221,227,220,0.4);">Ha en rysligt kul upplevelse</div>
+      </div>
+      <div class="u-col u-w100" id="cdKontant" style="display:none;">
+        <div class="u-mb-12" id="cdKontantItems"></div>
+        <div class="u-col u-gap-6" style="border-top:1px solid rgba(221,227,220,0.15);padding-top:10px;display:flex;">
+          <div class="u-jc-between u-fs-1_1r" style="display:flex;"><span style="opacity:0.6;">Totalt</span><span id="cdKontantTotal"></span></div>
+          <div class="u-jc-between u-fs-1_4r u-mt-4" style="display:flex;border-top:1px solid rgba(221,227,220,0.12);padding-top:8px;"><span style="opacity:0.5;">Växel tillbaka</span><span id="cdChange" style="color:var(--cream);opacity:0.85;"></span></div>
+        </div>
+      </div>
+      <div class="u-col" id="cdSwish" style="display:none;">
+        <div class="u-fs-1r u-ls-1 u-mb-20" style="color:var(--faint);">Betala med Swish</div>
+        <img id="cdSwishQr" src="" alt="Swish QR" style="width:320px;height:320px;border-radius:12px;display:block;">
+        <div class="u-fs-2_4r u-mt-20 u-ls-1" id="cdSwishAmount"></div>
+        <div class="u-mt-14 u-fs-0_85r u-ls-0_5" style="color:rgba(221,227,220,0.4);">Öppna Swish-appen → scanna QR-koden</div>
+      </div>
+    </div>
+
+    <!-- Höger: logga + klocka -->
+    <div class="u-col u-ai-center u-jc-start u-noshrink" style="width:280px;display:flex;padding-top:56px;border-left:1px solid rgba(221,227,220,0.08);padding-left:32px;padding-right:32px;">
+      <img id="cdLogo" src="" alt="" style="max-width:100%;max-height:200px;object-fit:contain;display:none;opacity:0.9;">
+      <div class="u-mt-28 u-fs-1_8r u-ls-2 u-f--label" id="cdClock" style="opacity:0.55;"></div>
+    </div>
+
+    <div class="u-ai-center u-gap-6" id="cdConnStatus" style="position:absolute;bottom:16px;right:20px;display:flex;opacity:0.25;transition:opacity .3s;">
+      <div class="u-noshrink" id="cdConnDot" style="width:6px;height:6px;border-radius:50%;background:rgba(221,227,220,0.3);transition:background .4s;"></div>
+      <span class="u-fs-0_65r u-ls-0_5 u-f--body u-italic" id="cdConnLabel" style="color:rgba(221,227,220,0.8);">ej kopplad</span>
+    </div>
+  </div>
+
+  <!-- ===== CHECKOUT SUCCESS FLASH ===== -->
+  <div id="checkoutFlash" class="checkout-flash" role="status" aria-live="assertive" style="display:none;">
+    <div class="checkout-flash-card">
+      <div class="checkout-flash-check" aria-hidden="true">✓</div>
+      <div class="checkout-flash-title">Köpet är genomfört</div>
+      <div class="checkout-flash-tickets" id="checkoutFlashTickets" style="display:none;">
+        <span class="checkout-flash-kicker">Lämna ut till gästen</span>
+        <span class="checkout-flash-count" id="checkoutFlashCount"></span>
+        <span class="checkout-flash-hint">Stängs av sig själv, eller tryck</span>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>
