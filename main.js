@@ -578,7 +578,7 @@ if (!hasGsap) {
     const a = link.getBoundingClientRect(), n = navWrap.getBoundingClientRect();
     gsap.to(ind, { x: a.left - n.left + 16, scaleX: (a.width - 32) / 100, autoAlpha: 1, duration: .6, ease: 'expo.out' });
   }
-  ['besok', 'besokarna', 'hur-laskigt', 'historien', 'reglerna', 'gastboken', 'hitta', 'fragor'].forEach(id => {
+  ['besok', 'besokarna', 'historien', 'reglerna', 'gastboken', 'hitta', 'fragor'].forEach(id => {
     ScrollTrigger.create({
       trigger: '#' + id, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,
       onToggle: self => { if (self.isActive) setActive(id); },
@@ -593,7 +593,7 @@ if (!hasGsap) {
 
     if (!motion) {
       // Reducerad rörelse: enkla toningar, inga scrubs
-      gsap.utils.toArray('.rule-list li, blockquote, .bars li, .stat, .weekend').forEach(el =>
+      gsap.utils.toArray('.rule-list li, blockquote, .bars li, .reg-stats > div, .weekend').forEach(el =>
         gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: 'top 90%' } }));
       if (A) A.reveal();
       return;
@@ -625,18 +625,21 @@ if (!hasGsap) {
     /* ---- Byggaren: ettan ligger på ett eget djupplan ---- */
     gsap.fromTo('.builder-num', { yPercent: 14 }, { yPercent: -14, ease: 'none', scrollTrigger: { trigger: '.builder-intro', start: 'top bottom', end: 'bottom top', scrub: true } });
 
-    /* ---- Byggaren: fotona framkallas ur mörkret, och den övre kopian ligger på ett eget djup ---- */
-    gsap.utils.toArray('.bygge .foto').forEach(f => {
-      f.classList.add('mork');
-      ScrollTrigger.create({ trigger: f, start: 'top 80%', once: true, onEnter: () => f.classList.remove('mork') });
-    });
-    // På mobil ligger fotona i en svepbar rad, där djupeffekten bara skulle klippas av
-    if (matchMedia('(min-width: 768px)').matches) {
-      gsap.utils.toArray('.bygg-par .foto:last-child').forEach(f => gsap.fromTo(f, { y: 48 }, { y: -48, ease: 'none',
-        scrollTrigger: { trigger: f.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+    /* ---- Byggaren: fotoraden rullar i sidled när man scrollar, och varje foto framkallas
+       ur mörkret när det glider in. Utan rörelse är raden en vanlig svepbar rad. ---- */
+    const rulle = document.querySelector('.filmrulle'), rad = document.querySelector('.foto-rad');
+    if (rulle && rad) {
+      rulle.closest('.builder').classList.add('driver');
+      const driv = gsap.to(rad, { x: () => -Math.max(0, rad.scrollWidth - innerWidth + 48), ease: 'none',
+        scrollTrigger: { trigger: rulle, start: 'top bottom', end: 'bottom top', scrub: .6, invalidateOnRefresh: true } });
+      gsap.utils.toArray('.foto-rad .foto').forEach(f => {
+        f.classList.add('mork');
+        ScrollTrigger.create({ trigger: f, containerAnimation: driv, start: 'left 88%', once: true, onEnter: () => f.classList.remove('mork') });
+      });
     }
-    gsap.utils.toArray('.bygg-text').forEach(t => gsap.from(t.children, { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .08,
-      scrollTrigger: { trigger: t, start: 'top 85%' } }));
+
+    /* ---- Arkivet på mobil: kapitlen står som en tidslinje och punkten tänds när kapitlet når mitten ---- */
+    if (!desk) gsap.utils.toArray('.arkiv-panel').forEach(p => ScrollTrigger.create({ trigger: p, start: 'top 60%', toggleClass: 'on' }));
 
     /* ---- Marquee som följer scrollhastigheten ---- */
     const track = document.querySelector('.marquee-track');
@@ -665,7 +668,8 @@ if (!hasGsap) {
 
     /* ---- Pressremsa, besökare och helgerna ---- */
     gsap.from('.press-logos li, .press-label', { autoAlpha: 0, y: 16, duration: 1, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.press', start: 'top 92%' } });
-    gsap.from('.stat', { autoAlpha: 0, y: 40, duration: 1.2, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.stat-row', start: 'top 82%' } });
+    gsap.from('.reg-stats > div', { autoAlpha: 0, y: 30, duration: 1.2, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.reg-stats', start: 'top 88%' } });
+    gsap.from('.reg-stamp', { autoAlpha: 0, scale: 1.6, rotate: -30, duration: .7, ease: 'power4.in', delay: .5, scrollTrigger: { trigger: '.reg-card', start: 'top 75%' } });
     document.querySelectorAll('.count').forEach(el => {
       const o = { v: 0 }, to = +el.dataset.to;
       gsap.to(o, { v: to, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' }, onUpdate: () => { el.textContent = 'int' in el.dataset ? Math.round(o.v).toLocaleString('sv-SE') : o.v.toFixed(1).replace('.', ','); } });
@@ -682,7 +686,7 @@ if (!hasGsap) {
 
     /* ---- Hitta hit: vykortet lägger sig på bordet ---- */
     gsap.from('.postcard', { autoAlpha: 0, y: 80, rotation: 8, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.find', start: 'top 75%' } });
-    gsap.from('.route li', { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .15, scrollTrigger: { trigger: '.route', start: 'top 82%' } });
+    gsap.from('.find-lede, .find-cta, .find .source', { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.find-lede', start: 'top 85%' } });
     gsap.from('.follow-inner > *', { autoAlpha: 0, y: 30, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: '.follow', start: 'top 80%' } });
 
     /* ---- Regler, FAQ, boka ---- */
