@@ -21,6 +21,17 @@
       ],
       "port": 5547,
       "autoPort": false
+    },
+    {
+      "name": "korpen-granskning",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5529"
+      ],
+      "port": 5529,
+      "autoPort": false
     }
   ]
 }

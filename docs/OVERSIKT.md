@@ -13,7 +13,9 @@ Det här dokumentet beskriver den riktiga, publicerade webbplatsen och hur testk
 
 Ändringar förs över till den riktiga sidan för hand. När `personal.html` kopieras tillbaka blir den `index.html` där, och tre saker måste återställas: adressen `API_URL` i `kod/app.js` ska peka på Apps Script igen, raden som laddar `kod/testserver.js` ska bort, och Apps Script-adresserna ska läggas till i `connect-src` i sidans Content Security Policy.
 
-Designförslaget i `index.html` har sina uppgifter skrivna direkt i HTML, exempelvis pris och omdömen. Den riktiga gästsidan hämtar däremot priser, öppetdagar, texter och omdömen från servern. Uppgifterna i förslaget kan därför skilja sig från de riktiga (förslaget säger exempelvis 25 kr, medan den riktiga prislistan i december 2026 har 50 kr för vuxna och 30 kr för barn).
+Designförslaget i `index.html` hämtar inget från servern. Pris, betalning, bokning, öppetdagar och adress står i stället i `besok.js`, som är förslagets gemensamma källa: `main.js` skriver texterna till fälten med `data-besok`, och `scripts/kontroll.mjs` kontrollerar att HTML, beskrivning och strukturerad data stämmer med filen. Texterna står också i HTML, så att sidan fungerar utan JavaScript. Den riktiga gästsidan hämtar däremot priser, öppetdagar, texter och omdömen från servern, så uppgifterna i `besok.js` måste hållas i takt med den för hand. I december 2026 har den riktiga prislistan 50 kr för vuxna och 30 kr för barn, och gästerna betalar med Swish eller kontant.
+
+Fotona i `bilder/foto/` är riktiga bilder inifrån Korpen och ersätter de AI-genererade stämningsbilderna. Varje bild finns i full storlek (1086 × 1448) och i en mindre kopia (`-600`), och korridoren har också en liggande beskärning (`-bred`). Byter man korridorbilden måste den inbäddade kopian i `bilder/glas-texturer.js` bytas också, eftersom glaseffekten använder den när sidan öppnas direkt från mappen.
 
 ## 2. Attraktionen
 

@@ -5,24 +5,39 @@ if (new URLSearchParams(location.search).has('gra')) document.documentElement.cl
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* Sällsynta avvikelser: slås en gång per besök (flik) */
-window.korpenRare = (() => {
-  try {
-    const saved = sessionStorage.getItem('korpenRare');
-    if (saved) return JSON.parse(saved);
-    const r = { title: Math.random() < .34, negative: Math.random() < .34, ghost: Math.random() < .2, caption: Math.random() < .15, flicker: Math.random() < .34 };
-    sessionStorage.setItem('korpenRare', JSON.stringify(r));
-    return r;
-  } catch (e) { return {}; }
-})();
-if (new URLSearchParams(location.search).has('spok')) window.korpenRare = { title: true, negative: true, ghost: true, caption: true, flicker: true };
+/* Avvikelserna är alltid på (de kan slås av här). Fler effekter finns i spok.js. */
+window.korpenRare = { title: true, ghost: true, flicker: true };
 const hasGsap = typeof gsap !== 'undefined';
 
-/* ---------- 1. Ambient: dimma, ljuskägla och lykta ---------- */
-(function fog() {
+/* ---------- 0. Besöksuppgifter från besok.js ----------
+   Texterna står redan i HTML (för läget utan JavaScript); här skrivs de från den gemensamma källan.
+   "Hitta hit" lyfts fram under öppetdagarna, och "Boka tid" visas bara när det finns en bokningsväg. */
+(function besok() {
+  const B = window.KORPEN_BESOK;
+  if (!B) return;
+  const idag = B.oppetIdag();
+  const text = B.texter();
+  text.idag = idag ? 'Öppet i dag' + (idag.tider ? ', ' + idag.tider : '') : '';
+  document.querySelectorAll('[data-besok]').forEach(el => { const v = text[el.dataset.besok]; if (v) el.textContent = v; });
+  document.querySelectorAll('[data-oppetdag]').forEach(el => { el.hidden = !idag; });
+  const boka = B.kanBoka();
+  document.querySelectorAll('[data-boka]').forEach(el => { el.hidden = !boka; if (boka) el.href = B.bokning.adress; });
+})();
+
+/* ---------- 1. Ambient: dimma, ljuskägla och lykta ----------
+   Innehållet först: stillbilden (body::before i CSS) och besöksinfon syns direkt. Dimman startas
+   först när sidan har laddats och webbläsaren har en ledig stund, och tonas sedan in över stillbilden.
+   På mobil väntar den lite längre. Utan WebGL eller JavaScript ligger stillbilden kvar. */
+function whenIdle(fn, delay) {
+  const go = () => setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 800 }) : fn()), delay);
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}
+whenIdle(function fog() {
   const canvas = document.getElementById('fog');
-  const gl = canvas && canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
-  if (!gl) { document.documentElement.classList.add('no-gl'); return; } // CSS-gradienten blir reserv
+  const gl = canvas && canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power', preserveDrawingBuffer: reduced });
+  if (!gl) { document.documentElement.classList.add('no-gl'); return; } // stillbilden i CSS blir reserv
+  // Klassen sätts på duken, eftersom Lenis skriver om klasserna på <html>
+  const fadeIn = () => requestAnimationFrame(() => canvas.classList.add('on'));
 
   const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
   const fs = `
@@ -96,8 +111,18 @@ const hasGsap = typeof gsap !== 'undefined';
   // Lyktans dolda text: masken följer lyktan
   const secret = document.querySelector('.hero-secret');
   const rare = window.korpenRare || {};
-  let flickerAt = rare.flicker ? 9 + Math.random() * 6 : Infinity, flickerDone = false;
+  // Lyktan flimrar och slocknar en kort stund då och då, första gången efter 9–15 sekunder
+  let flickerAt = rare.flicker ? 9 + Math.random() * 6 : Infinity;
 
+  // Ljusreflexen kräver mus (lyktan följer pekaren); på pekskärm står den stilla
+  const glans = matchMedia('(hover: hover) and (pointer: fine)').matches && !mobile ? { x: 0, y: 0, l: -1 } : null;
+  const root = document.documentElement.style;
+  const glansSynliga = new Set();
+  if (glans) {
+    document.body.classList.add('glans');
+    const io = new IntersectionObserver(es => es.forEach(e => glansSynliga[e.isIntersecting ? 'add' : 'delete'](e.target)));
+    document.querySelectorAll('.glans-text, .glans-yta').forEach(el => io.observe(el));
+  }
   let visible = true, running = false, start = performance.now();
   function frame(now) {
     if (!visible || document.hidden) { running = false; return; }
@@ -109,10 +134,25 @@ const hasGsap = typeof gsap !== 'undefined';
     const s = Math.min(1, scrollY / H);
     // Lyktan hör till heron: den slocknar när heron glider undan, ljuset från fönstret ligger kvar
     let lampNow = lamp * Math.max(0, 1 - s * 1.6);
-    if (t > flickerAt && !flickerDone) {
+    if (t > flickerAt) {
       const k = t - flickerAt;
       lampNow = k < 1.4 ? lampNow * (k < .15 || (k > .3 && k < .38) ? .6 : .02) : lampNow;
-      if (k > 1.4) flickerDone = true;
+      if (k > 1.4) flickerAt = t + 30 + Math.random() * 30;
+    }
+    // "Är ni kvar?" (spok.js) dämpar lyktan
+    lampNow *= 1 - (window.korpenDim || 0);
+    // Ljusreflexen: lyktans läge och styrka till CSS (glans-text, glans-yta). Nedanför heron bär
+    // besökaren lyktan med sig, svagare, så att reflexerna finns kvar men inte tar fokus.
+    if (glans) {
+      const gx = Math.round(cur.x * H + W / 2), gy = Math.round(H / 2 - cur.y * H);
+      const gl2 = (lampNow + (lamp - lampNow) * .45) * (1 - (window.korpenDim || 0));
+      if (Math.abs(gl2 - glans.l) > .01) { glans.l = gl2; root.setProperty('--ll', gl2.toFixed(3)); }
+      // Varje rubrik och kort i bild får lyktans läge räknat från sitt eget hörn
+      glansSynliga.forEach(el => {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--gx', Math.round(gx - r.left) + 'px');
+        el.style.setProperty('--gy', Math.round(gy - r.top) + 'px');
+      });
     }
     if (secret) {
       const px = cur.x * H + W / 2, py = H / 2 - cur.y * H;
@@ -127,15 +167,24 @@ const hasGsap = typeof gsap !== 'undefined';
   }
   function run() { if (!running && !reduced) { running = true; requestAnimationFrame(frame); } }
 
-  if (reduced) { // en rik stillbild
-    gl.uniform1f(U.t, 12.); gl.uniform2f(U.m, .3, 0.); gl.uniform1f(U.s, 0.); gl.uniform1f(U.lamp, .6);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  if (reduced) { // en rik stillbild, som ritas om när duken byter storlek (då töms den)
+    const still = () => {
+      gl.uniform1f(U.t, 12.); gl.uniform2f(U.m, .3, 0.); gl.uniform1f(U.s, 0.); gl.uniform1f(U.lamp, .6);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    still();
+    addEventListener('resize', still);
+    // Visa bara shaderns stillbild om den faktiskt blev ritad; annars ligger CSS-stillbilden kvar
+    const px = new Uint8Array(4);
+    gl.readPixels(canvas.width >> 1, canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    if (px[0] + px[1] + px[2] > 3) fadeIn();
     return;
   }
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(canvas);
   document.addEventListener('visibilitychange', run);
   run();
-})();
+  fadeIn();
+}, matchMedia('(max-width: 767px)').matches ? 600 : 100);
 
 
 /* ---------- Betygsstaplar ---------- */
@@ -151,7 +200,7 @@ document.querySelectorAll('.bars li').forEach(li => li.style.setProperty('--v', 
   const fill = document.querySelector('.tl-fill');
   const marks = [...document.querySelectorAll('.tl [data-ch]')];
   const STOPS = [32.84, 32.84, 97.01, 100];
-  let cur = 0, scrubbed = false, pinST = null, seen = false;
+  let cur = 0, seen = false;
   function setFill(pct, instant) {
     if (!fill) return;
     const v = `inset(0 ${(100 - pct).toFixed(2)}% 0 0)`;
@@ -179,19 +228,12 @@ document.querySelectorAll('.bars li').forEach(li => li.style.setProperty('--v', 
       gsap.fromTo(next.querySelectorAll('.arkiv-text > *'), { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: .8, ease: 'expo.out', stagger: .06, delay: .1 });
     }
     cur = i; moveInd(i); mark(i);
-    if (!scrubbed && seen) setFill(STOPS[i]);
+    if (seen) setFill(STOPS[i]);
     if (focus) tabs[i].focus();
     if (tabs[i].getBoundingClientRect().right > innerWidth || tabs[i].getBoundingClientRect().left < 0)
       tabs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: anim ? 'smooth' : 'auto' });
   }
-  function select(i, focus) {
-    i = (i + tabs.length) % tabs.length;
-    if (pinST && window.__lenis) {
-      const pos = pinST.start + (pinST.end - pinST.start) * (i + .5) / tabs.length;
-      window.__lenis.scrollTo(pos, { duration: 1.2 });
-      if (focus) tabs[i].focus({ preventScroll: true });
-    } else show(i, focus);
-  }
+  const select = show;
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => select(i));
     t.addEventListener('keydown', e => {
@@ -213,8 +255,7 @@ document.querySelectorAll('.bars li').forEach(li => li.style.setProperty('--v', 
   window.korpenArkiv = {
     show, setFill, count: tabs.length, stops: STOPS,
     // Tidslinjen ritas när arkivet kommer in i bild (olåst läge)
-    reveal() { seen = true; if (!scrubbed) setFill(STOPS[cur]); },
-    scrub(st) { scrubbed = !!st; pinST = st || null; },
+    reveal() { seen = true; setFill(STOPS[cur]); },
   };
 })();
 
@@ -353,7 +394,7 @@ if (!hasGsap) {
     const a = link.getBoundingClientRect(), n = navWrap.getBoundingClientRect();
     gsap.to(ind, { x: a.left - n.left + 16, scaleX: (a.width - 32) / 100, autoAlpha: 1, duration: .6, ease: 'expo.out' });
   }
-  ['besokarna', 'hur-laskigt', 'historien', 'reglerna', 'gastboken', 'hitta', 'fragor', 'oppet'].forEach(id => {
+  ['besok', 'besokarna', 'hur-laskigt', 'historien', 'reglerna', 'gastboken', 'hitta', 'fragor'].forEach(id => {
     ScrollTrigger.create({
       trigger: '#' + id, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,
       onToggle: self => { if (self.isActive) setActive(id); },
@@ -362,21 +403,22 @@ if (!hasGsap) {
   ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom 50%', onEnterBack: () => setActive('') });
 
   const mm = gsap.matchMedia();
-  mm.add({ motion: '(prefers-reduced-motion: no-preference)', calm: '(prefers-reduced-motion: reduce)', desk: '(min-width: 768px)', tall: '(min-height: 720px)' }, ctx => {
-    const { motion, desk, tall } = ctx.conditions;
+  mm.add({ motion: '(prefers-reduced-motion: no-preference)', calm: '(prefers-reduced-motion: reduce)', desk: '(min-width: 768px)' }, ctx => {
+    const { motion, desk } = ctx.conditions;
     const A = window.korpenArkiv;
 
     if (!motion) {
       // Reducerad rörelse: enkla toningar, inga scrubs
-      gsap.utils.toArray('.section .sec-head, .rule-list li, blockquote, .bars li, .stat, .weekend').forEach(el =>
+      gsap.utils.toArray('.rule-list li, blockquote, .bars li, .stat, .weekend').forEach(el =>
         gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: 'top 90%' } }));
       if (A) A.reveal();
       return;
     }
 
-    /* ---- 4. Intro: rubriken sätts ord för ord ---- */
-    document.fonts.ready.then(() => {
-      SplitText.create('#hero-title', {
+    /* ---- 4. Intro: rubriken sätts ord för ord ----
+       Bara på större skärmar. På mobil syns rubriken och besökskortet direkt, utan att vänta på någon intoning. */
+    if (desk) document.fonts.ready.then(() => {
+      SplitText.create('#hero-title .h1-text', {
         type: 'lines,words', mask: 'lines', autoSplit: true,
         onSplit(self) {
           // Ge maskerna plats för nedstaplar (g, p, å) så att bokstäverna inte klipps
@@ -386,31 +428,15 @@ if (!hasGsap) {
         },
       });
     });
-    gsap.from('.hero-fade', { autoAlpha: 0, y: 24, duration: 1.2, ease: 'power3.out', stagger: .12, delay: .7, clearProps: 'transform' });
-    gsap.from('.nav', { autoAlpha: 0, y: -16, duration: 1, ease: 'power3.out', delay: 1.1 });
-
-    // Hero glider undan i två djupplan
-    gsap.to('.hero-inner', { yPercent: -18, autoAlpha: .2, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-
-    /* ---- Arkivet: låst scrollsekvens där tidslinjen byggs kapitel för kapitel ---- */
-    const arkiv = document.querySelector('.arkiv');
-    if (A && arkiv && desk && tall) {
-      const seq = gsap.timeline({ scrollTrigger: {
-        trigger: arkiv, pin: true, scrub: .6, refreshPriority: 1, anticipatePin: 1,
-        start: () => `top ${Math.max(88, (innerHeight - arkiv.offsetHeight) / 2)}px`,
-        end: () => '+=' + Math.round(innerHeight * 2.4),
-        onUpdate: self => A.show(Math.min(A.count - 1, Math.floor(self.progress * A.count * .999))),
-        onRefresh: self => A.scrub(self),
-      } });
-      seq.fromTo('.tl-fill', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 67.16% 0 0)', ease: 'none', duration: 1 })
-        .to('.tl-dot[data-ch="1"]', { scale: 1.9, duration: .5, ease: 'power2.in' })
-        .to('.tl-dot[data-ch="1"]', { scale: 1, duration: .5, ease: 'power2.out' })
-        .to('.tl-fill', { clipPath: 'inset(0 2.99% 0 0)', ease: 'none', duration: 1 })
-        .to('.tl-fill', { clipPath: 'inset(0 0% 0 0)', ease: 'none', duration: 1 });
-      A.scrub(seq.scrollTrigger);
-    } else if (A) {
-      ScrollTrigger.create({ trigger: '.tl', start: 'top 88%', once: true, onEnter: () => A.reveal() });
+    if (desk) {
+      gsap.from('.hero-fade', { autoAlpha: 0, y: 24, duration: 1.2, ease: 'power3.out', stagger: .12, delay: .7, clearProps: 'transform' });
+      gsap.from('.nav', { autoAlpha: 0, y: -16, duration: 1, ease: 'power3.out', delay: 1.1 });
     }
+
+
+    /* ---- Arkivet: kapitel man bläddrar i med flikarna eller knapparna, ingen låst scroll ----
+       Tidslinjen ritas fram när arkivet kommer in i bild och följer sedan det valda kapitlet. */
+    if (A) ScrollTrigger.create({ trigger: '.tl', start: 'top 88%', once: true, onEnter: () => A.reveal() });
 
     /* ---- Ljuskäglan: stämningsbilderna öppnas som ljuset från fönstret i heron ---- */
     const cone = ['polygon(49% 0%, 51% 0%, 51% 0%, 49% 0%)', 'polygon(42% 0%, 58% 0%, 94% 100%, 6% 100%)', 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)'];
@@ -419,7 +445,17 @@ if (!hasGsap) {
       .to(el, { clipPath: cone[2], ease: 'power2.out', duration: 1 }));
 
     /* ---- Byggaren: ettan ligger på ett eget djupplan ---- */
-    gsap.fromTo('.builder-num', { yPercent: 14 }, { yPercent: -14, ease: 'none', scrollTrigger: { trigger: '.builder', start: 'top bottom', end: 'bottom top', scrub: true } });
+    gsap.fromTo('.builder-num', { yPercent: 14 }, { yPercent: -14, ease: 'none', scrollTrigger: { trigger: '.builder-intro', start: 'top bottom', end: 'bottom top', scrub: true } });
+
+    /* ---- Byggaren: fotona framkallas ur mörkret, och den övre kopian ligger på ett eget djup ---- */
+    gsap.utils.toArray('.bygge .foto').forEach(f => {
+      f.classList.add('mork');
+      ScrollTrigger.create({ trigger: f, start: 'top 80%', once: true, onEnter: () => f.classList.remove('mork') });
+    });
+    gsap.utils.toArray('.bygg-par .foto:last-child').forEach(f => gsap.fromTo(f, { y: 48 }, { y: -48, ease: 'none',
+      scrollTrigger: { trigger: f.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+    gsap.utils.toArray('.bygg-text').forEach(t => gsap.from(t.children, { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .08,
+      scrollTrigger: { trigger: t, start: 'top 85%' } }));
 
     /* ---- Marquee som följer scrollhastigheten ---- */
     const track = document.querySelector('.marquee-track');
@@ -431,10 +467,7 @@ if (!hasGsap) {
       ScrollTrigger.addEventListener('scrollEnd', () => speed(1));
     }
 
-    /* ---- Sektionsrubriker ---- */
-    gsap.utils.toArray('.sec-head, .ev-text, .book .grid-2 > div:first-child').forEach(el => {
-      gsap.from(el.children, { autoAlpha: 0, y: 40, duration: 1.1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: el, start: 'top 82%' } });
-    });
+    /* Rubrikerna står stilla: de glider inte in och tonas inte, så att de aldrig hoppar eller försvinner */
 
     /* ---- Arkivet glider in ---- */
     gsap.from('.arkiv-tabs button', { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.arkiv', start: 'top 80%' } });
@@ -443,9 +476,8 @@ if (!hasGsap) {
     /* ---- Gästboken: betygsstaplar ritas, siffror räknas ---- */
     const bars = gsap.timeline({ scrollTrigger: { trigger: '.chart', start: 'top 80%' } });
     document.querySelectorAll('.bars li').forEach((li, i) => {
-      const num = li.querySelector('.num'), n = +li.dataset.n, o = { v: 0 }, bar = li.querySelector('.bar');
+      const bar = li.querySelector('.bar');
       if (bar) bars.from(bar, { scaleX: 0, duration: 1.4, ease: 'expo.out' }, i * .15);
-      bars.to(o, { v: n, duration: 1.4, ease: 'expo.out', onUpdate: () => { num.textContent = Math.round(o.v); } }, i * .15);
     });
     ScrollTrigger.batch('.all-reviews blockquote', { start: 'top 90%', once: true,
       onEnter: els => gsap.from(els, { autoAlpha: 0, y: 40, duration: 1.1, ease: 'expo.out', stagger: .08 }) });
@@ -457,12 +489,10 @@ if (!hasGsap) {
       const o = { v: 0 }, to = +el.dataset.to;
       gsap.to(o, { v: to, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' }, onUpdate: () => { el.textContent = 'int' in el.dataset ? Math.round(o.v).toLocaleString('sv-SE') : o.v.toFixed(1).replace('.', ','); } });
     });
-    gsap.from('.press-quote p', { autoAlpha: 0, y: 30, duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.visit-story', start: 'top 80%' } });
     gsap.from('.weekend', { autoAlpha: 0, y: 50, duration: 1.2, ease: 'expo.out', stagger: .15, scrollTrigger: { trigger: '.weekends', start: 'top 82%' } });
 
     /* ---- Stämningsbilder: långsam parallax ---- */
     gsap.utils.toArray('.mood-img, .mood-bg').forEach(el => gsap.fromTo(el, { yPercent: -8, scale: 1.08 }, { yPercent: 8, scale: 1, ease: 'none', scrollTrigger: { trigger: el.parentElement, scrub: true } }));
-    gsap.from('.mood-quote, .mood-by', { autoAlpha: 0, y: 40, duration: 1.4, ease: 'expo.out', stagger: .15, scrollTrigger: { trigger: '.mood-band', start: 'top 55%' } });
     gsap.fromTo('.desk', { scale: 1.12 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.archive', scrub: true } });
 
     /* ---- Byggaren: siffran ritas fram ---- */
@@ -488,7 +518,6 @@ if (!hasGsap) {
       btn.addEventListener('pointerleave', () => { x(0); y(0); });
     });
 
-    return () => { if (A) A.scrub(null); };
   });
 
   document.fonts.ready.then(() => ScrollTrigger.refresh());
@@ -510,20 +539,6 @@ if (!hasGsap) {
   btn.addEventListener('click', flip);
   front.addEventListener('click', flip);
   back.addEventListener('click', e => { if (!e.target.closest('a')) flip(); });
-})();
-
-/* ---------- Rubrikerna: en lampa som tänds, mycket diskret ---------- */
-(function flicker() {
-  if (reduced || typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
-  gsap.utils.toArray('.section .h2').forEach(h => {
-    ScrollTrigger.create({ trigger: h, start: 'top 80%', once: true, onEnter: () => {
-      gsap.timeline({ delay: 1.4 })
-        .to(h, { opacity: .78, duration: .05, ease: 'none' })
-        .to(h, { opacity: 1, duration: .07, ease: 'none' })
-        .to(h, { opacity: .88, duration: .04, ease: 'none' }, '+=.09')
-        .to(h, { opacity: 1, duration: .3, ease: 'power1.out' });
-    } });
-  });
 })();
 
 /* ---------- Bilderna: sedda genom gammalt, ojämnt fönsterglas ----------
@@ -573,7 +588,7 @@ void main(){
   }
   [
     { host: document.querySelector('.pc-front'), area: document.querySelector('.pc-front'), src: 'bilder/vykort-korpen.jpg', key: 'vykort' },
-    { host: document.querySelector('.mood-img'), area: document.querySelector('.mood-band'), src: 'bilder/stamning-korridor.webp', key: 'korridor' },
+    { host: document.querySelector('.mood-img'), area: document.querySelector('.mood-band'), src: 'bilder/foto/korridoren-bred.webp', key: 'korridor' },
   ].forEach(setup);
 
   function setup({ host, area, src, key }) {

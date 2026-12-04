@@ -14,7 +14,7 @@ const check = (cond, msg) => (cond ? ok(msg) : brist(msg));
 
 // 1. All JavaScript går att tolka
 console.log('Syntax');
-const jsFiles = ['main.js', ...readdirSync(join(ROOT, 'kod')).filter(f => f.endsWith('.js')).map(f => 'kod/' + f)];
+const jsFiles = ['main.js', 'besok.js', 'spok.js', ...readdirSync(join(ROOT, 'kod')).filter(f => f.endsWith('.js')).map(f => 'kod/' + f)];
 for(const f of jsFiles){
   try{ new vm.Script(read(f), { filename:f }); ok(f); }catch(e){ brist(`${f}: ${e.message}`); }
 }
@@ -37,6 +37,45 @@ check(/const API_URL = 'https:\/\/testserver\.invalid\/exec'/.test(read('kod/app
 check(!/script\.google(usercontent)?\.com\/macros/.test(allCode), 'Ingen adress till den riktiga Apps Script-servern');
 check(read('personal.html').indexOf('kod/testserver.js') < read('personal.html').indexOf('kod/app.js'), 'testserver.js laddas före app.js');
 check(!/api\.qrserver\.com\/v1/.test(allCode), 'Ingen QR-kod hämtas från api.qrserver.com');
+
+// 2b. Startsidans besöksuppgifter stämmer med den gemensamma källan besok.js
+console.log('Besöksuppgifter (besok.js mot index.html)');
+const bctx = { location:{ search:'' }, Date, Object };
+bctx.window = bctx; vm.createContext(bctx);
+vm.runInContext(read('besok.js'), bctx, { filename:'besok.js' });
+const B = bctx.KORPEN_BESOK;
+const start = read('index.html');
+const texter = B.texter();
+const falt = [...start.matchAll(/<(\w+)[^>]*\sdata-besok="([^"]+)"[^>]*>([^<]*)<\/\1>/g)].map(m => ({ nyckel:m[2], text:m[3].trim() }));
+const fel_falt = falt.filter(f => f.nyckel !== 'idag' && texter[f.nyckel] !== f.text);
+check(falt.length >= 10 && !fel_falt.length, `Alla ${falt.length} fält med data-besok har samma text som besok.js` +
+  (fel_falt.length ? ' (avviker: ' + fel_falt.map(f => `${f.nyckel}="${f.text}"`).join(', ') + ')' : ''));
+const okandaFalt = falt.filter(f => f.nyckel !== 'idag' && !(f.nyckel in texter));
+check(!okandaFalt.length, 'Inga data-besok-fält utan text i besok.js');
+const metaDesc = (start.match(/<meta name="description" content="([^"]+)"/) || [])[1] || '';
+check([`${B.pris.vuxen} kr`, `${B.pris.barn} kr`, 'Swish eller kontant', B.adress.gata, 'skräckattraktion på Kinnekulle'].every(s => metaDesc.includes(s)),
+  'Beskrivningen har pris, betalning, adress och "skräckattraktion på Kinnekulle"');
+check(/<title>[^<]*skräckattraktion på Kinnekulle[^<]*<\/title>/.test(start), 'Titeln säger skräckattraktion på Kinnekulle');
+let ld = null; try{ ld = JSON.parse((start.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/) || [])[1]); }catch(_e){}
+check(!!ld, 'Den strukturerade datan (JSON-LD) går att tolka');
+if(ld){
+  const priser = (Array.isArray(ld.offers) ? ld.offers : [ld.offers]).map(o => Number(o.price)).sort((a, b) => a - b);
+  check(priser.join() === [B.pris.barn, B.pris.vuxen].sort((a, b) => a - b).join(), `JSON-LD har samma priser som besok.js (${priser.join(' och ')} kr)`);
+  check(ld.address && ld.address.streetAddress === B.adress.gata, `JSON-LD har adressen ${B.adress.gata}`);
+  check(ld.geo && ld.geo.latitude === B.adress.lat && ld.geo.longitude === B.adress.lng, 'JSON-LD har samma koordinater som besok.js');
+  check(/^https:\/\//.test(ld.image), 'JSON-LD har en fullständig bildadress');
+}
+const synlig = start.replace(/<script[\s\S]*?<\/script>/g, '');
+check(!/\b\d+ (omdömen|gäster)\b|aggregateRating|reviewCount|class="num"/.test(start), 'Antalet omdömen skrivs inte ut');
+check(!/\b25 kr\b/.test(start), 'Inget gammalt pris (25 kr) kvar');
+check(!/kort eller kontant|Swish, kort|med kort|kortbetalning/i.test(start), 'Ingen kortbetalning utlovas');
+check(!/ingen bokning/i.test(start), 'Ingen text säger "ingen bokning"');
+check(!/Skattegården(?! 1)/.test(synlig.replace(/Österplana Skattegården 1/g, '')), 'Adressen skrivs alltid Österplana Skattegården 1');
+check([...start.matchAll(/<a[^>]*\sdata-boka[^>]*>/g)].every(m => /\shidden[\s>]/.test(m[0])), '"Boka tid" är dold tills main.js hittar en bokningsväg');
+check(B.kanBoka() === !!(B.bokning.oppen && /\S/.test(B.bokning.adress)), 'Bokningen räknas som öppen bara med en adress');
+check(/<a[^>]*class="btn btn-primary[^"]*"[^>]*href="#besok"[^>]*>Planera ditt besök<\/a>\s*<a[^>]*href="#hitta" data-map>Hitta hit<\/a>/.test(start) && /id="besok"/.test(start), '"Planera ditt besök" leder till #besok, med "Hitta hit" bredvid');
+check(/<nav class="tabbar"[\s\S]*?href="#hitta" data-map[\s\S]*?<\/nav>/.test(start), '"Hitta hit" finns i flikraden på mobil');
+check(start.indexOf('src="besok.js"') > 0 && start.indexOf('src="besok.js"') < start.indexOf('src="main.js"'), 'besok.js laddas före main.js');
 
 // 3. Testserverns behörigheter
 console.log('Behörigheter (kod/testserver.js)');

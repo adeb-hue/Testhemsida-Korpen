@@ -5,22 +5,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src https://maps.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Spökhotellet Korpen – skräckattraktion på Kinnekulle, öppet två helger om året</title>
-<meta name="description" content="Spökhotellet Korpen är en skräckattraktion i en ladugård i Österplana på Kinnekulle, inredd som ett hotell från 1930-talet. Öppet en helg under Vårrundan och en under Höstrundan. Drop in, 25 kr, från 9 år.">
+<title>Spökhotellet Korpen – skräckattraktion på Kinnekulle i Österplana</title>
+<meta name="description" content="Spökhotellet Korpen är en skräckattraktion på Kinnekulle, i en ladugård på Österplana Skattegården 1 inredd som ett hotell från 1930-talet. Öppet under Vårrundan och Höstrundan. Drop in, 50 kr för vuxna, 30 kr för barn, Swish eller kontant. Från 9 år.">
 <meta name="theme-color" content="#0A0C0F">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sv_SE">
 <meta property="og:site_name" content="Spökhotellet Korpen">
-<meta property="og:title" content="Spökhotellet Korpen – öppet bara två helger om året">
-<meta property="og:description" content="Skräckattraktion i en ladugård på Kinnekulle. 4,9 av 5 i gästboken. Drop in under Vårrundan och Höstrundan.">
+<meta property="og:title" content="Spökhotellet Korpen – skräckattraktion på Kinnekulle">
+<meta property="og:description" content="Skräckattraktion i en ladugård i Österplana på Kinnekulle. 4,9 av 5 i gästboken. Öppet under Vårrundan och Höstrundan, drop in.">
 <meta property="og:url" content="https://spokhotellet.github.io/">
 <meta property="og:image" content="https://spokhotellet.github.io/bilder/og-korpen.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Vykort av Hotell Korpen i månsken">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Spökhotellet Korpen – öppet bara två helger om året">
-<meta name="twitter:description" content="Skräckattraktion i en ladugård på Kinnekulle. Drop in under Vårrundan och Höstrundan.">
+<meta name="twitter:title" content="Spökhotellet Korpen – skräckattraktion på Kinnekulle">
+<meta name="twitter:description" content="Skräckattraktion i en ladugård i Österplana på Kinnekulle. Öppet under Vårrundan och Höstrundan, drop in.">
 <meta name="twitter:image" content="https://spokhotellet.github.io/bilder/og-korpen.jpg">
 <link rel="canonical" href="https://spokhotellet.github.io/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,8 +32,8 @@
   "@context": "https://schema.org",
   "@type": "TouristAttraction",
   "name": "Spökhotellet Korpen",
-  "description": "Skräckattraktion som man går igenom till fots, byggd i en ladugård och inredd som det fiktiva Hotell Korpen från 1930-talet. Öppet en helg under Vårrundan och en helg under Höstrundan på Kinnekulle. Drop in, rekommenderas från 9 år.",
-  "image": "bilder/vykort-korpen.jpg",
+  "description": "Skräckattraktion på Kinnekulle som man går igenom till fots, byggd i en ladugård i Österplana och inredd som det fiktiva Hotell Korpen från 1930-talet. Öppet en helg under Vårrundan och en helg under Höstrundan. Drop in, rekommenderas från 9 år.",
+  "image": "https://spokhotellet.github.io/bilder/vykort-korpen.jpg",
   "url": "https://spokhotellet.github.io/",
   "sameAs": [
     "https://www.instagram.com/spokhotellet_korpen",
@@ -41,8 +41,8 @@
   ],
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "Skattegården",
-    "addressLocality": "Österplana",
+    "streetAddress": "Österplana Skattegården 1",
+    "addressLocality": "Kinnekulle, Götene kommun",
     "addressRegion": "Västra Götalands län",
     "addressCountry": "SE"
   },
@@ -57,19 +57,22 @@
   },
   "isAccessibleForFree": false,
   "publicAccess": true,
-  "offers": {
-    "@type": "Offer",
-    "price": "25",
-    "priceCurrency": "SEK",
-    "description": "Per person, betalas på plats"
-  },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.9",
-    "reviewCount": "15",
-    "bestRating": "5",
-    "worstRating": "1"
-  },
+  "offers": [
+    {
+      "@type": "Offer",
+      "name": "Vuxen",
+      "price": "50",
+      "priceCurrency": "SEK",
+      "description": "Senaste prislistan. Betalas på plats med Swish eller kontant."
+    },
+    {
+      "@type": "Offer",
+      "name": "Barn",
+      "price": "30",
+      "priceCurrency": "SEK",
+      "description": "Senaste prislistan. Betalas på plats med Swish eller kontant."
+    }
+  ],
   "foundingDate": "2022",
   "touristType": [
     "Familjer med barn från 9 år",
@@ -80,6 +83,7 @@
 </script>
 </head>
 <body>
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><radialGradient id="ig-grad" cx=".28" cy="1.02" r="1.25"><stop offset="0" stop-color="#FFD600"/><stop offset=".25" stop-color="#FF7A00"/><stop offset=".5" stop-color="#FF0069"/><stop offset=".75" stop-color="#D300C5"/><stop offset="1" stop-color="#7638FA"/></radialGradient></defs></svg>
 <canvas id="fog" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Hoppa till innehållet</a>
 
@@ -89,15 +93,15 @@
     <ul class="nav-links">
       <li><a href="#historien">Historien</a></li>
       <li><a href="#gastboken">Gästboken</a></li>
-      <li><a href="#oppet">Öppettider</a></li>
+      <li><a href="#besok">Planera besöket</a></li>
       <li><a href="#fragor">Frågor och svar</a></li>
     </ul>
     <span class="nav-ind" aria-hidden="true"></span>
   </nav>
   <div class="nav-end">
     <ul class="social" aria-label="Sociala medier">
-      <li><a class="social-ico" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="dot"/></svg></a></li>
-      <li><a class="social-ico" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg></a></li>
+      <li><a class="social-ico" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5" fill="url(#ig-grad)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="3.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.1" cy="7.9" r="1" fill="#fff"/></svg></a></li>
+      <li><a class="social-ico" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M13.4 24v-8.6h2.7l.4-3.2h-3.1v-2c0-.9.3-1.6 1.6-1.6h1.6V5.8c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.6v3.2h2.6V24z"/></svg></a></li>
     </ul>
     <a class="btn btn-ghost btn-sm" href="#hitta" data-map>Hitta hit</a>
   </div>
@@ -109,22 +113,77 @@
 <section class="hero" id="hero">
   <p class="hero-secret" aria-hidden="true">Vågar du?</p>
   <div class="hero-inner wrap">
-    <h1 class="display" id="hero-title">Spökhotellet Korpen väntar er. <span class="h1-dare">Kliv in, om&nbsp;ni&nbsp;vågar.</span></h1>
-    <p class="lede hero-fade">Vi har inrett en ladugård på Kinnekulle till det fiktiva Hotell Korpen. Vandra genom korridorerna och upptäck hotellets mörkaste hemligheter.</p>
-    <div class="hero-cta hero-fade">
-      <a class="btn btn-primary magnetic" href="#oppet">När är det öppet?</a>
-      <a class="btn btn-ghost" href="#hitta" data-map>Hitta hit</a>
+    <h1 class="display" id="hero-title"><span class="h1-text glans-text">Spökhotellet Korpen väntar er. <span class="h1-dare">Kliv in, om&nbsp;ni&nbsp;vågar.</span></span></h1>
+    <p class="lede hero-fade">Vi har inrett ladan på Kinnekulle till det fiktiva Hotell Korpen. Vandra genom korridorerna och upptäck hotellets mörkaste hemligheter.</p>
+    <!-- Besökskortet: texterna kommer från besok.js (data-besok) och står även här för läget utan JavaScript -->
+    <div class="visit-card hero-fade glans-yta">
+      <p class="vc-head"><span>Inför besöket</span><span aria-hidden="true">N:o 1936</span></p>
+      <dl class="vc-list">
+        <div class="vc-row vc-today" data-oppetdag hidden><dt>I dag</dt><dd data-besok="idag">Öppet i dag</dd></div>
+        <div class="vc-row"><dt>Nästa öppethelg</dt><dd data-besok="nasta-kort">Vårrundan 2027 · datum meddelas</dd></div>
+        <div class="vc-row"><dt>Pris</dt><dd data-besok="pris">50 kr för vuxna, 30 kr för barn</dd></div>
+        <div class="vc-row"><dt>Betala</dt><dd data-besok="betalning">Swish eller kontant, i receptionen</dd></div>
+      </dl>
+      <p class="vc-foot">Drop in · <span data-besok="alder">Rekommenderas från 9 år</span></p>
     </div>
-    <ul class="proof hero-fade" aria-label="Fakta om besöket">
-      <li><a href="#gastboken" class="proof-link"><strong class="stars" aria-hidden="true">★★★★★</strong><span><b>4,9 av 5</b> i gästboken · 15 omdömen</span></a></li>
-      <li><span><b>Drop in</b> ingen bokning</span></li>
-      <li><span><b>25 kr</b> per person, från 9 år</span></li>
+    <div class="hero-cta hero-fade">
+      <a class="btn btn-primary magnetic" href="#besok">Planera ditt besök</a>
+      <a class="btn btn-ghost" href="#hitta" data-map>Hitta hit</a>
+      <a class="btn btn-ghost" href="#besok" data-boka hidden>Boka tid</a>
+    </div>
+    <ul class="proof hero-fade" aria-label="Omdömen">
+      <li><a href="#gastboken" class="proof-link"><strong class="stars" aria-hidden="true">★★★★★</strong><span><b>4,9 av 5</b> i gästboken</span></a></li>
     </ul>
     <p class="hero-social hero-fade">Datum och glimtar från hotellet:
-      <a href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="dot"/></svg>Instagram</a>
-      <a href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg>Facebook</a>
+      <a href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5" fill="url(#ig-grad)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="3.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.1" cy="7.9" r="1" fill="#fff"/></svg>Instagram</a>
+      <a href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M13.4 24v-8.6h2.7l.4-3.2h-3.1v-2c0-.9.3-1.6 1.6-1.6h1.6V5.8c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.6v3.2h2.6V24z"/></svg>Facebook</a>
     </p>
   </div>
+</section>
+
+<!-- Planera besöket: när, vad det kostar och hur man hittar. Texterna med data-besok kommer från besok.js -->
+<section class="section book plan" id="besok" aria-labelledby="besok-title">
+  <div class="mood-bg" style="--img:url('bilder/foto/receptionen.webp')" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="sec-head center-head">
+      <p class="eyebrow">Planera besöket</p>
+      <h2 class="h2 glans-text" id="besok-title">Skräckattraktionen på Kinnekulle öppnar två helger om året.</h2>
+      <p>Korpen håller öppet en helg under Vårrundan och en helg under Höstrundan. Resten av året är portarna stängda.</p>
+    </header>
+    <div class="weekends" id="oppet">
+      <article class="weekend is-next glans-yta">
+        <p class="badge">Nästa tillfälle</p>
+        <p class="wk-season">Våren 2027</p>
+        <h3>Vårrundan Kinnekulle</h3>
+        <p><span data-besok="nasta">Datum meddelas. Vårrundan brukar hållas en helg i början av maj.</span> Datumet läggs ut här och på <a class="inline-social" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5" fill="url(#ig-grad)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="3.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.1" cy="7.9" r="1" fill="#fff"/></svg>Instagram</a> och <a class="inline-social" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M13.4 24v-8.6h2.7l.4-3.2h-3.1v-2c0-.9.3-1.6 1.6-1.6h1.6V5.8c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.6v3.2h2.6V24z"/></svg>Facebook</a>.</p>
+      </article>
+      <article class="weekend glans-yta">
+        <p class="badge badge-quiet">Senast</p>
+        <p class="wk-season">Hösten 2026</p>
+        <h3>Höstrundan Kinnekulle</h3>
+        <p>Senast höll vi öppet <span data-besok="senast-datum">5–6 september 2026</span>: lördag 10–22 och söndag 10–17. Höstrundan brukar hållas i september.</p>
+      </article>
+    </div>
+    <div class="book-card book-wide glans-yta">
+      <div>
+        <h3>Checka in i receptionen.</h3>
+        <p data-besok="bokning">Drop in. Kom när det passar under öppettiderna.</p>
+        <p class="muted">Kön brukar vara kort.</p>
+      </div>
+      <dl class="facts">
+        <div><dt>Pris</dt><dd><span data-besok="pris">50 kr för vuxna, 30 kr för barn</span><small data-besok="pris-not">Senaste prislistan. Priset inför Vårrundan 2027 bekräftas när datumet är satt.</small></dd></div>
+        <div><dt>Betalning</dt><dd data-besok="betalning">Swish eller kontant, i receptionen</dd></div>
+        <div><dt>Ålder</dt><dd data-besok="alder">Rekommenderas från 9 år</dd></div>
+        <div><dt>Tillgänglighet</dt><dd data-besok="tillganglighet">Inte rullstolsanpassad</dd></div>
+        <div><dt>Adress</dt><dd><span data-besok="adress">Österplana Skattegården 1</span>, Kinnekulle</dd></div>
+      </dl>
+      <div class="book-actions">
+        <a class="btn btn-primary" href="#hitta" data-map>Hitta hit</a>
+        <a class="btn btn-ghost" href="#besok" data-boka hidden>Boka tid</a>
+      </div>
+    </div>
+  </div>
+  <p class="img-note">Bakgrund: receptionen i Korpen.</p>
 </section>
 
 <!-- Omskrivet i -->
@@ -132,10 +191,10 @@
   <div class="wrap press-inner">
     <p class="press-label">Omskrivet i</p>
     <ul class="press-logos">
-      <li><a class="pl-nlt" href="https://www.nlt.se/" target="_blank" rel="noopener" aria-label="Nya Lidköpings-Tidningen"><svg class="plogo-svg" viewBox="0 0 96 96" role="img" aria-label="NLT"><path fill="none" stroke="currentColor" stroke-width="2" d="m47.947 2.146 1.18.016c24.328.643 43.934 20.252 44.608 44.602l.018 1.181c.033 25.327-20.45 45.876-45.748 45.91s-45.827-20.472-45.86-45.8C2.112 23.126 21.960 2.823 46.71 2.163l1.182-.016z"/><path fill="currentColor" d="M38.564 15.294v2.634s3.376-.229 4.291 1.547c.172.23.114 3.437.114 8.134v20.907c-.057 11.970.058 24-.057 28.410-.057.630-1.316.687-1.316.687h-3.490v3.150H73.580c2.975-3.092 5.321-6.243 7.953-9.221-.515-.458-1.373-1.318-1.945-1.719-5.321 8.592-26.664 7.790-26.664 7.790l.344-58.080c.629-1.776 4.177-1.547 4.177-1.547v-2.578zM17.220 22.912 11.500 31.446l1.716 3.895s.057 12.545.057 12.774-.114 16.210-.057 16.381c.057.172-1.087 1.032-1.830 1.203l-1.202.172v2.692h8.926s-.058-2.520-.058-2.806-1.373 0-2.002-.230c-.630-.229-1.030-1.145-1.030-1.890v-24.630c.630 1.031 16.364 29.556 16.364 29.556h3.033V29.957s0-1.031.572-1.317a4.400 4.400 0 0 1 2.117-.172V25.890h-8.411v2.520a6.200 6.200 0 0 1 1.774.115c.406.390.629.928.629 1.490v19.589zm41.312 2.921A71 71 0 0 0 55.900 36.258h2.231s.973-6.015 3.890-6.931c1.145-.401 3.720 0 3.720 0s0 10.310-.057 10.425c-.057.114.057 12.716.114 19.876v4.811c-.343 1.432-3.032 1.375-3.032 1.375v2.750h15.906V65.870l-2.117-.229c-.915-.230-.972-1.146-.972-1.890V29.327a15.200 15.200 0 0 1 3.948-.057 4.300 4.300 0 0 1 2.803 1.718c1.316 1.203 2.518 5.212 2.518 5.212h2.231s-1.773-6.930-3.318-10.310z"/></svg><span class="plogo-word">Nya Lidköpings-Tidningen</span></a></li>
+      <li><a class="pl-nlt" href="https://www.nlt.se/2026/05/03/mat-konst-och-spokhus-men-ingen-fegade-ur-varrundan-pa-kinnekulle-ar-forbaskat-kul-ce4d7" target="_blank" rel="noopener" aria-label="Nya Lidköpings-Tidningen"><svg class="plogo-svg" viewBox="0 0 96 96" role="img" aria-label="NLT"><path fill="none" stroke="currentColor" stroke-width="2" d="m47.947 2.146 1.18.016c24.328.643 43.934 20.252 44.608 44.602l.018 1.181c.033 25.327-20.45 45.876-45.748 45.91s-45.827-20.472-45.86-45.8C2.112 23.126 21.960 2.823 46.71 2.163l1.182-.016z"/><path fill="currentColor" d="M38.564 15.294v2.634s3.376-.229 4.291 1.547c.172.23.114 3.437.114 8.134v20.907c-.057 11.970.058 24-.057 28.410-.057.630-1.316.687-1.316.687h-3.490v3.150H73.580c2.975-3.092 5.321-6.243 7.953-9.221-.515-.458-1.373-1.318-1.945-1.719-5.321 8.592-26.664 7.790-26.664 7.790l.344-58.080c.629-1.776 4.177-1.547 4.177-1.547v-2.578zM17.220 22.912 11.500 31.446l1.716 3.895s.057 12.545.057 12.774-.114 16.210-.057 16.381c.057.172-1.087 1.032-1.830 1.203l-1.202.172v2.692h8.926s-.058-2.520-.058-2.806-1.373 0-2.002-.230c-.630-.229-1.030-1.145-1.030-1.890v-24.630c.630 1.031 16.364 29.556 16.364 29.556h3.033V29.957s0-1.031.572-1.317a4.400 4.400 0 0 1 2.117-.172V25.890h-8.411v2.520a6.200 6.200 0 0 1 1.774.115c.406.390.629.928.629 1.490v19.589zm41.312 2.921A71 71 0 0 0 55.900 36.258h2.231s.973-6.015 3.890-6.931c1.145-.401 3.720 0 3.720 0s0 10.310-.057 10.425c-.057.114.057 12.716.114 19.876v4.811c-.343 1.432-3.032 1.375-3.032 1.375v2.750h15.906V65.870l-2.117-.229c-.915-.230-.972-1.146-.972-1.890V29.327a15.200 15.200 0 0 1 3.948-.057 4.300 4.300 0 0 1 2.803 1.718c1.316 1.203 2.518 5.212 2.518 5.212h2.231s-1.773-6.930-3.318-10.310z"/></svg><span class="plogo-word">Nya Lidköpings-Tidningen</span></a></li>
       <li><a href="https://www.hallekis.com/xx260903a.htm" target="_blank" rel="noopener"><img class="plogo plogo-wide" src="bilder/press/hallekis-kuriren-ljus.png" alt="Hällekis-Kuriren" width="881" height="256" loading="lazy"></a></li>
-      <li><a href="https://www.gotene.se/" target="_blank" rel="noopener"><img class="plogo" src="bilder/press/gotene-kommun-ljus.png" alt="Götene kommun" width="141" height="77" loading="lazy"></a></li>
-      <li><a href="https://motesplatskinnekulle.se/hostrundan/" target="_blank" rel="noopener"><img class="plogo plogo-tall" src="bilder/press/motesplats-kinnekulle-ljus.png" alt="Mötesplats Kinnekulle" width="498" height="176" loading="lazy"></a></li>
+      <li><a href="https://www.gotene.se/upplevaochgora/nyhetsarkivupplevaochgora/varrundanpakinnekulleartillbaka.264179.html" target="_blank" rel="noopener"><img class="plogo" src="bilder/press/gotene-kommun-ljus.png" alt="Götene kommun" width="141" height="77" loading="lazy"></a></li>
+      <li><a href="https://motesplatskinnekulle.se/profile/casper.thor/" target="_blank" rel="noopener"><img class="plogo plogo-tall" src="bilder/press/motesplats-kinnekulle-ljus.png" alt="Mötesplats Kinnekulle" width="498" height="176" loading="lazy"></a></li>
     </ul>
   </div>
 </section>
@@ -156,11 +215,11 @@
   <div class="wrap">
     <header class="sec-head">
       <p class="eyebrow">Besökarna</p>
-      <h2 class="h2">Kinnekulles mest omtalade ladugård.</h2>
+      <h2 class="h2 glans-text">Kinnekulles mest omtalade ladugård.</h2>
     </header>
     <div class="stat-row">
       <div class="stat"><p class="stat-num">2022</p><p>Portarna öppnade under Vårrundan på Kinnekulle. Sedan dess har hundratals besökare gått igenom hotellet.</p></div>
-      <div class="stat"><p class="stat-num"><span class="count" data-to="4.9">4,9</span><small>/5</small></p><p>Snittbetyg i gästboken. Samtliga 15 omdömen har gett fyra eller fem stjärnor.</p></div>
+      <div class="stat"><p class="stat-num"><span class="count" data-to="4.9">4,9</span><small>/5</small></p><p>Snittbetyg i gästboken. Alla omdömen hittills har gett fyra eller fem stjärnor.</p></div>
       <div class="stat"><p class="stat-num">Alla åldrar</p><p>Små som stora, ensamma och tonårspar, barnfamiljer och äldre. Alla sorters gäster har checkat in.</p></div>
     </div>
     <div class="grid-2 visit-story">
@@ -189,8 +248,8 @@
           <p class="pc-hand">Hälsningar från Hotell&nbsp;Korpen!</p>
           <p class="pc-hand pc-note">Från kyrkan: uppför backen och till höger mot Medelplana och Gössäter. Bara 1&nbsp;km.</p>
           <address class="pc-addr">
-            <span>Ladan på Skattegården</span>
-            <span>Österplana, Kinnekulle</span>
+            <span>Österplana Skattegården 1</span>
+            <span>Kinnekulle</span>
             <span>Götene kommun</span>
             <span class="pc-coord">58°34′35.5″N 13°25′07.4″E</span>
           </address>
@@ -204,42 +263,92 @@
     </figure>
     <div>
       <p class="eyebrow">Hitta hit</p>
-      <h2 class="h2">Ladan på Skattegården i Österplana.</h2>
+      <h2 class="h2 glans-text">Hitta till Spökhotellet Korpen.</h2>
       <ol class="route">
-        <li><b>1</b><span>Kartknappen nedan tar er direkt till ladan på <strong>Skattegården</strong> i Österplana, Kinnekulle.</span></li>
+        <li><b>1</b><span>Kartknappen nedan tar er direkt till ladan på <strong>Österplana Skattegården 1</strong> på Kinnekulle.</span></li>
         <li><b>2</b><span>Har ni ätit på restaurangen vid Österplana kyrka (Österplana Agroturismo)? Åk uppför backen och ta till höger mot Medelplana och Gössäter. Det är 1 km, ungefär 2 minuter med bil.</span></li>
-        <li><b>3</b><span>Checka in och betala på plats. Ingen bokning behövs.</span></li>
+        <li><b>3</b><span>Checka in och betala i receptionen, med Swish eller kontant. Ni kan komma utan att boka.</span></li>
       </ol>
       <div class="find-cta">
         <a class="btn btn-primary" href="https://www.google.com/maps/dir/?api=1&amp;destination=58.576528%2C13.418722" target="_blank" rel="noopener">Öppna vägen i Google Maps <span aria-hidden="true">↗</span></a>
       </div>
-      <p class="source">Skattegården, Österplana · Kinnekulle, Götene kommun<br>58°34′35.5″N 13°25′07.4″E</p>
+      <p class="source">Österplana Skattegården 1 · Kinnekulle, Götene kommun<br>58°34′35.5″N 13°25′07.4″E</p>
     </div>
   </div>
 </section>
 
 <!-- Byggaren -->
-<section class="section builder" id="byggaren">
-  <div class="wrap grid-2">
+<section class="section builder" id="byggaren" aria-labelledby="byggaren-title">
+  <div class="wrap grid-2 builder-intro">
     <div class="builder-num" aria-hidden="true"><span>1</span></div>
     <div>
       <p class="eyebrow">Bakom kulisserna</p>
-      <h2 class="h2">Byggt av en enda person.</h2>
-      <p>Casper Thor var 20 år när han byggde spökhotellet på egen hand i en gammal lada på Skattegården i Österplana. Det var våren 2022, och sedan dess har Korpen hållit öppet under rundorna på Kinnekulle.</p>
-      <p>Därför är Korpen ingen färdigköpt attraktion, utan ett hantverk. Det är också det gästerna lyfter fram oftast.</p>
-      <blockquote class="inline-quote"><p>”En imponerande upplevelse, speciellt i åtanke med att en ensam person står bakom allt arbete!”</p><footer>Gästboken, mars 2026</footer></blockquote>
+      <h2 class="h2 glans-text" id="byggaren-title">Byggt av en enda person.</h2>
+      <p>Casper Thor var 20 år när han byggde spökhotellet i en gammal lada på Österplana Skattegården 1. Han byggde det från grunden och på egen hand, och våren 2022 öppnade portarna för första gången.</p>
+      <p>Korpen är alltså ingen färdigköpt attraktion, utan ett hantverk. Så här blev ladan ett hotell.</p>
     </div>
+  </div>
+
+  <ol class="wrap bygge">
+    <li class="bygg-steg">
+      <div class="bygg-foton">
+        <figure class="foto"><img src="bilder/foto/fasaden-600.webp" srcset="bilder/foto/fasaden-600.webp 600w, bilder/foto/fasaden.webp 1086w" sizes="(max-width: 900px) 90vw, 42vw" width="1086" height="1448" loading="lazy" decoding="async" alt="Hotellets fasad byggd inne i ladan: skylten Hotell Korpen, ett upplyst fönster, en stege och två gamla cyklar mot väggen. Ovanför syns ladans takstolar."><figcaption>Fasaden inne i ladan</figcaption></figure>
+      </div>
+      <div class="bygg-text">
+        <p class="bygg-nr">I.</p>
+        <h3>Ett hotell inuti ladan.</h3>
+        <p>Bakom ladans portar står hotellets fasad, med skylt, fönster och cyklar mot väggen. Takstolarna ovanför är ladans egna, så gästerna kliver in i ett hus i huset.</p>
+      </div>
+    </li>
+    <li class="bygg-steg">
+      <div class="bygg-foton bygg-par">
+        <figure class="foto"><img src="bilder/foto/trappan-600.webp" srcset="bilder/foto/trappan-600.webp 600w, bilder/foto/trappan.webp 1086w" sizes="(max-width: 900px) 60vw, 26vw" width="1086" height="1448" loading="lazy" decoding="async" alt="En trappa av plank i rök och orange ljus, med väggar av lastpallar."><figcaption>Trappan</figcaption></figure>
+        <figure class="foto"><img src="bilder/foto/vinden-600.webp" srcset="bilder/foto/vinden-600.webp 600w, bilder/foto/vinden.webp 1086w" sizes="(max-width: 900px) 60vw, 26vw" width="1086" height="1448" loading="lazy" decoding="async" alt="Vinden med golv av lastpallar, staplade lådor, spindelväv och en glödlampa i taket."><figcaption>Vinden</figcaption></figure>
+      </div>
+      <div class="bygg-text">
+        <p class="bygg-nr">II.</p>
+        <h3>Korridorer av plank och lastpallar.</h3>
+        <p>Väggar, trappor och golv är byggda av plank och lastpallar. Gångarna är smala och svänger, så att man sällan ser vad som väntar runt hörnet.</p>
+      </div>
+    </li>
+    <li class="bygg-steg">
+      <div class="bygg-foton bygg-par">
+        <figure class="foto"><img src="bilder/foto/koket-600.webp" srcset="bilder/foto/koket-600.webp 600w, bilder/foto/koket.webp 1086w" sizes="(max-width: 900px) 60vw, 26vw" width="1086" height="1448" loading="lazy" decoding="async" alt="Hotellets kök med spetslampa i taket, disk på bänken, vita tallrikar och en spröjsad dörr."><figcaption>Köket</figcaption></figure>
+        <figure class="foto"><img src="bilder/foto/rummet-600.webp" srcset="bilder/foto/rummet-600.webp 600w, bilder/foto/rummet.webp 1086w" sizes="(max-width: 900px) 60vw, 26vw" width="1086" height="1448" loading="lazy" decoding="async" alt="Ett gästrum med blommig tapet, en bädd under fönstret, en väggklocka och torkade blommor i blått ljus."><figcaption>Gästrummet</figcaption></figure>
+      </div>
+      <div class="bygg-text">
+        <p class="bygg-nr">III.</p>
+        <h3>Rum som ser bebodda ut.</h3>
+        <p>Varje rum är inrett med gamla möbler, porslin, tapeter och lampor. Det ser ut som om gästerna nyss har gått därifrån, och det är just det som gör det obehagligt.</p>
+      </div>
+    </li>
+    <li class="bygg-steg">
+      <div class="bygg-foton bygg-par">
+        <figure class="foto"><img src="bilder/foto/draperierna-600.webp" srcset="bilder/foto/draperierna-600.webp 600w, bilder/foto/draperierna.webp 1086w" sizes="(max-width: 900px) 60vw, 26vw" width="1086" height="1448" loading="lazy" decoding="async" alt="En korridor med trasiga tygstycken från taket i blått ljus och en röd dörr längst bort."><figcaption>Draperierna</figcaption></figure>
+        <figure class="foto"><img src="bilder/foto/forradet-600.webp" srcset="bilder/foto/forradet-600.webp 600w, bilder/foto/forradet.webp 1086w" sizes="(max-width: 900px) 60vw, 26vw" width="1086" height="1448" loading="lazy" decoding="async" alt="Ett förråd med lådor och skräp, en glödlampa och rött ljus längre in."><figcaption>Förrådet</figcaption></figure>
+      </div>
+      <div class="bygg-text">
+        <p class="bygg-nr">IV.</p>
+        <h3>Ljuset gör resten.</h3>
+        <p>Mörker, scenrök och blinkande ljus förvandlar plank och gamla möbler till något helt annat. Det är ljuset som avgör vad gästerna ser, och vad de inte ser.</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="wrap bygg-slut">
+    <blockquote class="inline-quote"><p>”En imponerande upplevelse, speciellt i åtanke med att en ensam person står bakom allt arbete!”</p><footer>Gästboken, mars 2026</footer></blockquote>
+    <a class="btn btn-primary" href="#besok">Se när hotellet öppnar</a>
   </div>
 </section>
 
 <!-- Stämningsband: korridoren -->
 <section class="mood-band" aria-label="Stämningsbild">
-  <div class="mood-img" style="--img:url('bilder/stamning-korridor.webp')" role="img" aria-label="Stämningsbild av en mörk hotellkorridor med vägglampor"></div>
+  <div class="mood-img" style="--img:url('bilder/foto/korridoren-bred.webp')" role="img" aria-label="Foto av korridoren i Korpen: rutiga gardiner, röd matta och en fotogenlampa på byrån."></div>
   <div class="wrap mood-text">
     <p class="mood-quote">Sällskap ombedes hålla samman.<br>Korridorerna äro mörka.</p>
     <p class="mood-by">Ordningsregler § 2</p>
   </div>
-  <p class="img-note">Stämningsbild, AI‑genererad. Inte ett foto inifrån ladugården.</p>
+  <p class="img-note">Foto: korridoren i Korpen.</p>
 </section>
 
 <!-- Hur läskigt är det? -->
@@ -247,7 +356,7 @@
   <div class="wrap narrow">
     <div class="ev-text">
       <p class="eyebrow">Inför besöket</p>
-      <h2 class="h2">Hur läskigt är det?</h2>
+      <h2 class="h2 glans-text">Hur läskigt är det?</h2>
       <p>Spökhotellet Korpen är en skräckattraktion för alla, men rekommenderas från 9 år. I huset förekommer scenrök, mörker och blinkande ljus.</p>
       <p>Lyssna en stund på korridoren först, så vet ni vad som väntar.</p>
       <div class="listen">
@@ -265,7 +374,7 @@
   <div class="wrap archive-inner">
     <header class="sec-head">
       <p class="eyebrow">Ur hotellets arkiv</p>
-      <h2 class="h2">Sedan 1892 har Hotell Korpen tagit emot gäster. Vågar du?</h2>
+      <h2 class="h2 glans-text">Sedan 1892 har Hotell Korpen tagit emot gäster. Vågar du?</h2>
     </header>
     <div class="arkiv">
       <div class="arkiv-tabs" role="tablist" aria-label="Hotellets historia">
@@ -326,14 +435,14 @@
   <div class="wrap narrow">
     <header class="sec-head">
       <p class="eyebrow">Fastställda av direktör Arvid Janson</p>
-      <h2 class="h2">Ordningsregler</h2>
+      <h2 class="h2 glans-text">Ordningsregler</h2>
       <p>Direktören skrev själv reglerna för hotellets gäster. De gäller fortfarande.</p>
     </header>
     <ol class="rule-list">
       <li><b>§ 1</b><span>Samtliga gäster anmäla sig i receptionen och erlägga avgift före inträdet.</span></li>
       <li><b>§ 2</b><span>Sällskap ombedes hålla samman. Korridorerna äro mörka.</span></li>
       <li><b>§ 3</b><span>Gästerna ombedes icke vidröra hotellets personal eller inredning.</span></li>
-      <li><b>§ 4</b><span>Den som ej önskar bli skrämd ombedes vänta utanför hotellet.</span></li>
+      <li><b>§ 4</b><span>Den som ej önskar bli skrämd ombedes vänta <span class="regel-byte" data-alt="kvar i källaren">utanför hotellet</span>.</span></li>
     </ol>
     <p class="signed">Arvid Janson, direktör</p>
   </div>
@@ -345,14 +454,14 @@
     <div class="grid-2 gb-head">
       <header class="sec-head">
         <p class="eyebrow">Ur gästboken</p>
-        <h2 class="h2">4,9 av 5 från 15 gäster.</h2>
+        <h2 class="h2 glans-text">4,9 av 5 i gästboken.</h2>
         <p>Här är samtliga omdömen från gästboken, ordagrant och med det senaste först.</p>
       </header>
-      <figure class="chart" aria-label="Betygsfördelning: 14 omdömen med 5 stjärnor, 1 med 4 stjärnor, inga lägre">
+      <figure class="chart" aria-label="Betygsfördelning: nästan alla omdömen har fem stjärnor, resten fyra, inga lägre">
         <ol class="bars">
-          <li data-v="93.3" data-n="14" class="hot"><span class="bar-label">5 stjärnor</span><span class="bar-track"><span class="bar"></span></span><span class="bar-val"><span class="num">14</span></span></li>
-          <li data-v="6.7" data-n="1"><span class="bar-label">4 stjärnor</span><span class="bar-track"><span class="bar"></span></span><span class="bar-val"><span class="num">1</span></span></li>
-          <li data-v="0" data-n="0" class="zero"><span class="bar-label">1–3 stjärnor</span><span class="bar-track"></span><span class="bar-val"><span class="num">0</span></span></li>
+          <li data-v="93.3" data-n="14" class="hot"><span class="bar-label">5 stjärnor</span><span class="bar-track"><span class="bar"></span></span></li>
+          <li data-v="6.7" data-n="1"><span class="bar-label">4 stjärnor</span><span class="bar-track"><span class="bar"></span></span></li>
+          <li data-v="0" data-n="0" class="zero"><span class="bar-label">1–3 stjärnor</span><span class="bar-track"></span></li>
         </ol>
       </figure>
     </div>
@@ -382,53 +491,15 @@
   <div class="wrap narrow">
     <header class="sec-head">
       <p class="eyebrow">Innan ni kliver in</p>
-      <h2 class="h2">Frågor och svar</h2>
+      <h2 class="h2 glans-text">Frågor och svar</h2>
     </header>
-    <details open><summary>Behöver vi boka?</summary><p>Nej, det är drop in. Kom när det passar under öppettiderna och checka in i receptionen. Kön brukar vara kort.</p></details>
+    <details open><summary>Behöver vi boka?</summary><p>Nej. Korpen är drop in, så ni kan komma när det passar under öppettiderna och checka in i receptionen. Kön brukar vara kort. Inför vissa öppetdagar går det också att boka en tid i förväg, och då finns knappen Boka tid här på sidan.</p></details>
     <details><summary>Kan vi övernatta på hotellet?</summary><p>Nej. Hotell Korpen och dess historia är påhittade, så ni kan inte boka rum eller övernatta. Det enda ni checkar in för är skräcken.</p></details>
-    <details><summary>Vad kostar det och hur betalar vi?</summary><p>25 kr per person. Ni betalar i receptionen när ni checkar in, med Swish, kort eller kontant.</p></details>
+    <details><summary>Vad kostar det och hur betalar vi?</summary><p><span data-besok="pris">50 kr för vuxna, 30 kr för barn</span> enligt senaste prislistan. Priset inför Vårrundan 2027 bekräftas när datumet är satt. Ni betalar i receptionen när ni checkar in, med Swish eller kontant.</p></details>
     <details><summary>Passar det barn?</summary><p>Attraktionen är för alla, men rekommenderas från 9 år. I huset förekommer scenrök, mörker och blinkande ljus. Den som inte vill bli skrämd får vänta utanför.</p></details>
     <details><summary>Är det tillgängligt med rullstol?</summary><p>Nej, attraktionen är inte rullstolsanpassad.</p></details>
-    <details><summary>När är det öppet?</summary><p>Bara två helger om året: under Vårrundan och Höstrundan på Kinnekulle. Exakta tider meddelas på <a href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener">Instagram</a> och <a href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener">Facebook</a>, där vi också svarar på frågor inför besöket.</p></details>
+    <details><summary>När är det öppet?</summary><p>Bara två helger om året: under Vårrundan och Höstrundan på Kinnekulle. Senast höll vi öppet 5–6 september 2026. Datum och tider för Vårrundan 2027 är inte satta än. De läggs ut här på sidan och på <a href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener">Instagram</a> och <a href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener">Facebook</a>, där vi också svarar på frågor inför besöket.</p></details>
   </div>
-</section>
-
-<!-- Öppet: bara två helger om året -->
-<section class="section book" id="oppet">
-  <div class="mood-bg" style="--img:url('bilder/stamning-salong.webp')" aria-hidden="true"></div>
-  <div class="wrap">
-    <header class="sec-head center-head">
-      <p class="eyebrow">Missa inte nästa helg</p>
-      <h2 class="h2">Hotellet öppnar bara två helger om året.</h2>
-      <p>Korpen håller öppet en helg under Vårrundan och en helg under Höstrundan på Kinnekulle. Resten av året är portarna stängda.</p>
-    </header>
-    <div class="weekends">
-      <article class="weekend is-next">
-        <p class="badge">Nästa tillfälle</p>
-        <p class="wk-season">Våren 2027</p>
-        <h3>Vårrundan Kinnekulle</h3>
-        <p>Vårrundan brukar hållas en helg i början av maj. Datumet meddelas på <a class="inline-social" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="dot"/></svg>Instagram</a> och <a class="inline-social" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg>Facebook</a>.</p>
-      </article>
-      <article class="weekend">
-        <p class="wk-season">Hösten 2027</p>
-        <h3>Höstrundan Kinnekulle</h3>
-        <p>Höstrundan brukar hållas i september. Senast höll vi öppet 5–6 september 2026, med extra öppet till klockan 22 på lördagen.</p>
-      </article>
-    </div>
-    <div class="book-card book-wide">
-      <div>
-        <h3>Drop in. Ingen bokning.</h3>
-        <p>Kom när det passar under öppettiderna. Ni checkar in i receptionen, och kön brukar vara kort.</p>
-      </div>
-      <ul class="trust">
-        <li>25 kr per person, betalas på plats</li>
-        <li>Swish, kort eller kontant</li>
-        <li>Rekommenderas från 9 år</li>
-      </ul>
-      <a class="btn btn-primary" href="#hitta" data-map>Hitta hit</a>
-    </div>
-  </div>
-  <p class="img-note">Bakgrund: stämningsbild, AI‑genererad.</p>
 </section>
 
 <!-- Följ hotellet -->
@@ -438,8 +509,8 @@
     <a class="follow-handle" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener">@spokhotellet_korpen</a>
     <p>Datum, öppettider och glimtar från hotellet läggs ut på Instagram och Facebook först. Där svarar vi också på frågor inför besöket.</p>
     <div class="follow-cta">
-      <a class="btn btn-primary" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="dot"/></svg>Följ på Instagram</a>
-      <a class="btn btn-ghost" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg>Följ på Facebook</a>
+      <a class="btn btn-primary" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5" fill="url(#ig-grad)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="3.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.1" cy="7.9" r="1" fill="#fff"/></svg>Följ på Instagram</a>
+      <a class="btn btn-ghost" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M13.4 24v-8.6h2.7l.4-3.2h-3.1v-2c0-.9.3-1.6 1.6-1.6h1.6V5.8c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.6v3.2h2.6V24z"/></svg>Följ på Facebook</a>
     </div>
   </div>
 </section>
@@ -449,8 +520,8 @@
   <div class="map-card">
     <button type="button" class="map-close" aria-label="Stäng kartan">×</button>
     <p class="eyebrow">Hitta hit</p>
-    <h2 class="map-h" id="map-title">Ladan på Skattegården</h2>
-    <address class="map-addr">Skattegården, Österplana<br>Kinnekulle, Götene kommun<br><span>58°34′35.5″N 13°25′07.4″E</span></address>
+    <h2 class="map-h" id="map-title">Ladan på Österplana Skattegården 1</h2>
+    <address class="map-addr">Österplana Skattegården 1<br>Kinnekulle, Götene kommun<br><span>58°34′35.5″N 13°25′07.4″E</span></address>
     <div class="map-frame"><iframe title="Karta till Spökhotellet Korpen" data-src="https://maps.google.com/maps?q=58.576528,13.418722&amp;z=14&amp;hl=sv&amp;output=embed" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
     <div class="map-actions">
       <a class="btn btn-primary" href="https://www.google.com/maps/dir/?api=1&amp;destination=58.576528%2C13.418722" target="_blank" rel="noopener">Vägbeskrivning i Google Maps <span aria-hidden="true">↗</span></a>
@@ -463,10 +534,10 @@
 <footer class="foot">
   <div class="wrap foot-grid">
     <p class="logo">KORPEN<span>spökhotell · 1892</span></p>
-    <p>Skattegården, Österplana<br>Kinnekulle, Götene kommun</p>
+    <p>Österplana Skattegården 1<br>Kinnekulle, Götene kommun</p>
     <ul class="social foot-social" aria-label="Sociala medier">
-      <li><a class="social-ico" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="dot"/></svg></a></li>
-      <li><a class="social-ico" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M13.5 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H7.9v3h2.6V21h3z"/></svg></a></li>
+      <li><a class="social-ico" href="https://www.instagram.com/spokhotellet_korpen" target="_blank" rel="noopener" aria-label="Instagram"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6.5" fill="url(#ig-grad)"/><rect x="5.6" y="5.6" width="12.8" height="12.8" rx="3.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.1" cy="7.9" r="1" fill="#fff"/></svg></a></li>
+      <li><a class="social-ico" href="https://www.facebook.com/share/1AzJaNXaX3" target="_blank" rel="noopener" aria-label="Facebook"><svg class="ico ico-brand" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0866FF"/><path fill="#fff" d="M13.4 24v-8.6h2.7l.4-3.2h-3.1v-2c0-.9.3-1.6 1.6-1.6h1.6V5.8c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.4-4 4.1v2.4H7.6v3.2h2.6V24z"/></svg></a></li>
     </ul>
     <p class="muted">Testhemsida. Fakta och omdömen från spokhotellet.github.io, pressen och programmen för Vår‑ och Höstrundan Kinnekulle. Hotell Korpen och dess historia är påhittade. <a class="foot-staff" href="personal.html" rel="nofollow">Personalingång</a></p>
   </div>
@@ -475,7 +546,7 @@
 <nav class="tabbar" aria-label="Snabbmeny">
   <a href="#folj"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" class="dot"/></svg>Följ</a>
   <a href="#historien"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Historia</a>
-  <a href="#oppet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Öppet</a>
+  <a href="#besok"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Besöket</a>
   <a href="#hitta" data-map class="tab-cta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Hitta hit</a>
 </nav>
 
@@ -483,6 +554,8 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js" integrity="sha384-e98MX/fxZrUXA/6T+aCptryLfHgR2FpEmWxDbbPloHT0Qg79dEXKdLJ/iwD2lzxs" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" integrity="sha384-z+kih++H4MusvnV4RVSUxpzFn/GVoeNl+dnM4RUkmy8lIBvvB4E1q9sINYhS9Bcj" crossorigin="anonymous"></script>
+<script src="besok.js"></script>
 <script src="main.js"></script>
+<script src="spok.js"></script>
 </body>
 </html>
