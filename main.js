@@ -621,13 +621,15 @@ if (!hasGsap) {
   const ind = document.querySelector('.nav-ind');
   const navWrap = document.querySelector('.nav nav');
   function setActive(id) {
-    navLinks.forEach(a => { const on = a.getAttribute('href') === '#' + id; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-    const link = document.querySelector(`.nav-links a[href="#${id}"]`);
+    // Varje sektion hör till en flik (data-sec), så att någon flik alltid lyser när man är inne på sidan
+    const hor = a => (a.dataset.sec || a.getAttribute('href').slice(1)).split(' ').includes(id);
+    navLinks.forEach(a => { const on = !!id && hor(a); a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
+    const link = id && [...document.querySelectorAll('.nav-links a')].find(hor);
     if (!link || !ind) { gsap.to(ind, { autoAlpha: 0, duration: .3 }); return; }
     const a = link.getBoundingClientRect(), n = navWrap.getBoundingClientRect();
     gsap.to(ind, { x: a.left - n.left + 16, scaleX: (a.width - 32) / 100, autoAlpha: 1, duration: .6, ease: 'expo.out' });
   }
-  ['besok', 'besokarna', 'historien', 'reglerna', 'gastboken', 'hitta', 'fragor', 'folj'].forEach(id => {
+  ['besok', 'besokarna', 'hitta', 'byggaren', 'reglerna', 'historien', 'gastboken', 'fragor', 'folj'].forEach(id => {
     ScrollTrigger.create({
       trigger: '#' + id, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,
       onToggle: self => { if (self.isActive) setActive(id); },
@@ -730,7 +732,6 @@ if (!hasGsap) {
     gsap.from('.urklipp', { autoAlpha: 0, y: 40, rotate: -7, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '.urklipp', start: 'top 88%' } });
     gsap.from('.press-logos li, .press-label', { autoAlpha: 0, y: 16, duration: 1, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.press', start: 'top 92%' } });
     gsap.from('.reg-stats > div', { autoAlpha: 0, y: 30, duration: 1.2, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.reg-stats', start: 'top 88%' } });
-    gsap.from('.reg-stamp', { autoAlpha: 0, scale: 1.6, rotate: -30, duration: .7, ease: 'power4.in', delay: .5, scrollTrigger: { trigger: '.reg-card', start: 'top 75%' } });
     document.querySelectorAll('.count').forEach(el => {
       const o = { v: 0 }, to = +el.dataset.to;
       gsap.to(o, { v: to, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' }, onUpdate: () => { el.textContent = 'int' in el.dataset ? Math.round(o.v).toLocaleString('sv-SE') : o.v.toFixed(1).replace('.', ','); } });
