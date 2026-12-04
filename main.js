@@ -688,15 +688,10 @@ if (!hasGsap) {
     /* ---- Arkivet på mobil: kapitlen står som en tidslinje och punkten tänds när kapitlet når mitten ---- */
     if (!desk) gsap.utils.toArray('.arkiv-panel').forEach(p => ScrollTrigger.create({ trigger: p, start: 'top 60%', toggleClass: 'on' }));
 
-    /* ---- Marquee som följer scrollhastigheten ---- */
+    /* ---- Citatremsan glider i jämn takt och påverkas inte av scrollen ---- */
     const track = document.querySelector('.marquee-track');
     track.innerHTML += track.innerHTML; // sömlös loop
-    const loop = gsap.to(track, { xPercent: -50, duration: 60, ease: 'none', repeat: -1 });
-    if (lenis) {
-      const speed = gsap.quickTo(loop, 'timeScale', { duration: .6, ease: 'power2.out' });
-      lenis.on('scroll', ({ velocity }) => speed(1 + Math.min(Math.abs(velocity) * .25, 5) * Math.sign(velocity || 1)));
-      ScrollTrigger.addEventListener('scrollEnd', () => speed(1));
-    }
+    gsap.to(track, { xPercent: -50, duration: 60, ease: 'none', repeat: -1 });
 
     /* Rubrikerna står stilla: de glider inte in och tonas inte, så att de aldrig hoppar eller försvinner */
 
@@ -710,8 +705,7 @@ if (!hasGsap) {
       const bar = li.querySelector('.bar');
       if (bar) bars.from(bar, { scaleX: 0, duration: 1.4, ease: 'expo.out' }, i * .15);
     });
-    ScrollTrigger.batch('.all-reviews blockquote', { start: 'top 90%', once: true,
-      onEnter: els => gsap.from(els, { autoAlpha: 0, y: 40, duration: 1.1, ease: 'expo.out', stagger: .08 }) });
+    // Omdömena i gästboken står stilla: de glider inte in med scrollen
 
     /* ---- Pressremsa, besökare och helgerna ---- */
     /* Ficklampan sveper över tidningarna när remsan syns, och sedan då och då */
