@@ -75,7 +75,7 @@ check([...start.matchAll(/<a[^>]*\sdata-boka[^>]*>/g)].every(m => /\shidden[\s>]
 check(B.kanBoka() === !!(B.bokning.oppen && /\S/.test(B.bokning.adress)), 'Bokningen räknas som öppen bara med en adress');
 check(/<a[^>]*class="btn btn-primary[^"]*"[^>]*href="#besok"[^>]*>Planera ditt besök<\/a>\s*<a[^>]*href="#hitta" data-map>Hitta hit<\/a>/.test(start) && /id="besok"/.test(start), '"Planera ditt besök" leder till #besok, med "Hitta hit" bredvid');
 check(/<nav class="tabbar"[\s\S]*?href="#hitta" data-map[\s\S]*?<\/nav>/.test(start), '"Hitta hit" finns i flikraden på mobil');
-check(start.indexOf('src="besok.js"') > 0 && start.indexOf('src="besok.js"') < start.indexOf('src="main.js"'), 'besok.js laddas före main.js');
+check(start.indexOf('src="besok.js') > 0 && start.indexOf('src="besok.js') < start.indexOf('src="main.js'), 'besok.js laddas före main.js');
 
 // 3. Testserverns behörigheter
 console.log('Behörigheter (kod/testserver.js)');
