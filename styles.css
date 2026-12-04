@@ -29,7 +29,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+/* Ankarhopp och tangentbordsfokus hamnar inte under den fasta menyn */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 400 var(--t-0)/1.6 var(--f-body);
@@ -93,20 +94,20 @@ h1, h2, h3 { margin: 0; font-family: var(--f-display); font-weight: 500; letter-
 /* Hero */
 .hero { position: relative; min-height: 100svh; display: flex; align-items: center; overflow: hidden;
   background: transparent; }
-/* Stillbilden: fönsterljus, lykta och kall dimma i CSS. Den syns direkt och är reserven utan WebGL,
+/* Stillbilden: fönsterljus och kall dimma i CSS. Den syns direkt och är reserven utan WebGL,
    utan JavaScript och vid minskad rörelse innan stillbilden från shadern har ritats. */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
   background:
     conic-gradient(from 196deg at 80% -6%, transparent 0deg, rgba(255, 168, 72, .11) 16deg, rgba(255, 168, 72, .05) 34deg, transparent 52deg),
     radial-gradient(60% 55% at 80% 12%, rgba(233, 162, 59, .15), transparent 62%),
-    radial-gradient(34% 26% at 26% 56%, rgba(233, 162, 59, .08), transparent 70%),
     radial-gradient(90% 60% at 18% 88%, rgba(157, 179, 200, .07), transparent 70%),
     radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, .45)),
     var(--bg);
 }
 /* Heroljuset ligger fast bakom hela sidan. Dimman tonas in över stillbilden när den har startat (main.js). */
-#fog { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; }
+/* Duken ritas i halv upplösning; en lätt suddning tar bort de små fyrkanter som annars syns som ett rutnät */
+#fog { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; filter: blur(1.5px); }
 .js #fog { opacity: 0; transition: opacity 1.8s ease; }
 .js #fog.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .js #fog { transition: none; } }
@@ -374,17 +375,6 @@ blockquote footer { margin-top: auto; }
 a.notice { text-decoration: none; transition: border-color .25s, background-color .25s; }
 a.notice:hover { border-color: var(--accent); background: rgba(233,162,59,.14); }
 
-/* Lyktans dolda text */
-.hero-secret {
-  /* Nere till höger, under besökskortet, så att kortet aldrig skymmer texten */
-  position: absolute; z-index: 1; right: 7vw; bottom: 12%; margin: 0; max-width: none; padding: .2em .35em .3em; white-space: nowrap;
-  font: italic 500 clamp(2.4rem, 4.4vw, 4.6rem)/1 var(--f-display); color: rgba(255, 222, 170, .5);
-  pointer-events: none; user-select: none;
-  -webkit-mask-image: radial-gradient(circle var(--lr, 0px) at var(--lx, -999px) var(--ly, -999px), #000 0%, rgba(0,0,0,.4) 45%, transparent 100%);
-          mask-image: radial-gradient(circle var(--lr, 0px) at var(--lx, -999px) var(--ly, -999px), #000 0%, rgba(0,0,0,.4) 45%, transparent 100%);
-  text-shadow: 0 0 24px rgba(233,162,59,.35);
-}
-
 /* Byggaren */
 .builder { background: radial-gradient(40% 60% at 15% 50%, rgba(233,162,59,.07), transparent 70%); }
 .builder-num { display: flex; align-items: center; justify-content: center; }
@@ -519,8 +509,11 @@ canvas.glass.on { opacity: 1; }
   .postcard { max-width: 320px; margin-bottom: var(--s-4); }
 }
 @media (max-width: 767px) {
-  .hero-secret { right: 6vw; top: 30%; font-size: 2.4rem; }
   .mood-band { min-height: 60vh; }
+  /* Fokus får inte döljas bakom flikraden (WCAG 2.4.11) */
+  html { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  /* Vägbeskrivningen först på mobil, så att "Hitta hit" landar på adressen och inte på vykortet */
+  .find .postcard { order: 2; margin: var(--s-5) auto 0; }
   .img-note { right: 16px; left: 16px; text-align: right; }
 }
 @media (prefers-reduced-motion: reduce) { .follow-handle { animation: none; } }
@@ -602,7 +595,7 @@ canvas.glass.on { opacity: 1; }
 @media (max-width: 700px) { .map-card { padding: var(--s-3); } .map-actions .btn { width: 100%; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .dots i.hot, .map-dialog[open] { animation: none; } }
 
-/* ================= Runda 6: lyktan genom hela hotellet ================= */
+/* ================= Runda 6: papper och tidslinje ================= */
 :root {
   --paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .85 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -632,11 +625,7 @@ main, .foot { position: relative; z-index: 1; }
 .tl-labels span.on { color: var(--ink); }
 .tl-labels .tl-mid.on { color: var(--cold); }
 
-/* Stämningsbilderna öppnas som en ljuskägla */
-.js .mood-img, .js .mood-bg { will-change: clip-path; }
-
 @media (max-width: 767px) {
-  .hero-secret { display: none; }
   .tl-labels span[data-ch="1"] { transform: translateX(-30%); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -715,33 +704,46 @@ body { overflow-x: clip; }
   .plan .sec-head { margin-bottom: var(--s-4); }
 }
 
-/* ================= Runda 8: ljusreflex och spökeffekter ================= */
-/* Ljusreflexen: lyktan (som följer musen) lyser upp rubriker och papperskort där den är.
-   main.js ger varje element i bild lyktans läge från elementets eget hörn (--gx, --gy) och
-   lyktans styrka (--ll). Rubriken blir varmt ljus närmast lyktan, kortens kant glänser och
-   papperet får ett svagt sken. Bara med mus; på pekskärm står lyktan stilla och inget ändras. */
-:root { --ll: 0; }
-@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
-  .glans .glans-text {
-    background-image:
-      radial-gradient(240px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 186, 100, var(--ll)), rgba(255, 186, 100, calc(var(--ll) * .35)) 45%, transparent 75%),
-      linear-gradient(var(--ink), var(--ink));
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .glans .glans-text .h1-dare { -webkit-text-fill-color: var(--accent); }
-  .glans .glans-yta { position: relative; }
-  .glans .glans-yta::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
-    background: radial-gradient(240px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 210, 150, calc(var(--ll) * .9)), transparent 70%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor; mask-composite: exclude;
-  }
-  .glans .glans-yta::after {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: radial-gradient(320px circle at var(--gx, -999px) var(--gy, -999px), rgba(255, 196, 130, calc(var(--ll) * .2)), transparent 70%);
-    mix-blend-mode: screen;
-  }
+/* ================= Runda 8: spökeffekter ================= */
+/* Glansen: där fönstrets ljusschakt faller över en rubrik eller ett kort får den ett band av ljus i
+   schaktets vinkel. main.js ger bandets vinkel (--ba), läge (--b0–--b2) och styrka (--bl), och
+   ljusets färg (--bc) växlar mellan varmt fönsterljus och kallt månljus. */
+:root { --bc: 255, 198, 132; }
+.glans .glans-text {
+  background-image:
+    linear-gradient(var(--ba, 0deg), transparent var(--b0, -999px), rgba(var(--bc), min(1, calc(var(--bl, 0) * 3))) var(--b1, -999px), transparent var(--b2, -999px)),
+    linear-gradient(var(--ink), var(--ink));
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.glans .glans-text .h1-dare { -webkit-text-fill-color: var(--accent); }
+.glans .glans-yta { position: relative; }
+.glans .glans-yta::before, .glans .glans-yta::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(var(--ba, 0deg), transparent var(--b0, -999px), rgba(var(--bc), var(--bl, 0)) var(--b1, -999px), transparent var(--b2, -999px));
+}
+/* kanten glänser */
+.glans .glans-yta::before {
+  padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+/* papperet får ett svagt sken */
+.glans .glans-yta::after { opacity: .45; mix-blend-mode: screen; }
+/* text och kanter får också ett svagt sken runt sig där bandet går */
+.glans .glans-text { filter: drop-shadow(0 0 calc(var(--bl, 0) * 14px) rgba(var(--bc), calc(var(--bl, 0) * .45))); }
+.gnista {
+  position: fixed; z-index: 3; width: 18px; height: 18px; margin: -9px 0 0 -9px; pointer-events: none;
+  background:
+    radial-gradient(circle, rgba(255, 245, 230, .7) 0 1px, rgba(var(--bc), .35) 2px, transparent 4px),
+    linear-gradient(90deg, transparent 47%, rgba(var(--bc), .45) 50%, transparent 53%),
+    linear-gradient(0deg, transparent 47%, rgba(var(--bc), .45) 50%, transparent 53%);
+  animation: gnista 1.1s ease-in-out forwards;
+}
+@keyframes gnista {
+  0% { opacity: 0; transform: scale(0) rotate(0deg); }
+  45% { opacity: 1; transform: scale(var(--gs, 1)) rotate(45deg); }
+  100% { opacity: 0; transform: scale(0) rotate(90deg); }
 }
 
 /* Ögon i mörkret (spok.js) */
@@ -772,3 +774,23 @@ body { overflow-x: clip; }
 .spok-fotsteg svg { width: 100%; height: 100%; fill: rgba(236, 230, 218, .16); }
 .spok-fotsteg.pa span { animation: fotsteg 6s ease-out forwards; }
 @keyframes fotsteg { 0% { opacity: 0; } 6% { opacity: 1; } 55% { opacity: .8; } 100% { opacity: 0; } }
+
+/* Testpanel för ljushändelserna, bara med ?ljustest i adressen */
+.ljustest { position: fixed; left: 16px; bottom: 16px; z-index: 100; display: flex; flex-wrap: wrap; gap: 6px; max-width: 360px; padding: 10px; background: rgba(10,12,15,.85); border: 1px solid var(--line); border-radius: var(--r); }
+.ljustest button { font: inherit; font-size: .85rem; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 12px; cursor: pointer; }
+.ljustest button:hover, .ljustest button:focus-visible { border-color: var(--accent); outline: none; }
+
+/* Malen (spok.js): sedd ovanifrån, dammigt gråbrun. Vingarna slår fort i flykten och fälls sakta när den sitter. */
+.spok-mal { position: absolute; left: 0; top: 0; z-index: 4; width: 36px; height: 25px; margin: -13px 0 0 -18px; opacity: 0; pointer-events: none;
+  transition: opacity .4s; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .55)); }
+.spok-mal svg { width: 100%; height: 100%; overflow: visible; }
+.spok-mal path { fill: #8C8170; }
+.spok-mal .teckning { fill: none; stroke: #5E5446; stroke-width: .8; stroke-linecap: round; }
+.spok-mal .kropp { fill: #6E6455; }
+.spok-mal .spro { fill: none; stroke: #6E6455; stroke-width: .5; }
+.spok-mal .v, .spok-mal .h { transform-box: view-box; transform-origin: 50% 50%; }
+.spok-mal.flyger .v, .spok-mal.flyger .h { animation: mal-slag .085s ease-in-out infinite alternate; }
+.spok-mal.vilar .v, .spok-mal.vilar .h { animation: mal-vila 3.2s ease-in-out infinite; }
+@keyframes mal-slag { from { transform: scaleX(1); } to { transform: scaleX(.15); } }
+@keyframes mal-vila { 0%, 70%, 100% { transform: scaleX(1); } 82% { transform: scaleX(.55); } }
+

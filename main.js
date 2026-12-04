@@ -1,12 +1,12 @@
 /* Hotell Korpen – rörelsesystem
-   Huvudrörelse: lyktan i dimman (WebGL). Allt annat är dämpat. */
+   Huvudrörelse: fönsterljuset i dimman (WebGL). Allt annat är dämpat. */
 document.documentElement.classList.add('js');
 if (new URLSearchParams(location.search).has('gra')) document.documentElement.classList.add('gray');
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Avvikelserna är alltid på (de kan slås av här). Fler effekter finns i spok.js. */
-window.korpenRare = { title: true, ghost: true, flicker: true };
+window.korpenRare = { title: true, ghost: true, ljus: true };
 const hasGsap = typeof gsap !== 'undefined';
 
 /* ---------- 0. Besöksuppgifter från besok.js ----------
@@ -24,7 +24,7 @@ const hasGsap = typeof gsap !== 'undefined';
   document.querySelectorAll('[data-boka]').forEach(el => { el.hidden = !boka; if (boka) el.href = B.bokning.adress; });
 })();
 
-/* ---------- 1. Ambient: dimma, ljuskägla och lykta ----------
+/* ---------- 1. Ambient: fönsterljus i dimman ----------
    Innehållet först: stillbilden (body::before i CSS) och besöksinfon syns direkt. Dimman startas
    först när sidan har laddats och webbläsaren har en ledig stund, och tonas sedan in över stillbilden.
    På mobil väntar den lite längre. Utan WebGL eller JavaScript ligger stillbilden kvar. */
@@ -39,38 +39,144 @@ whenIdle(function fog() {
   // Klassen sätts på duken, eftersom Lenis skriver om klasserna på <html>
   const fadeIn = () => requestAnimationFrame(() => canvas.classList.add('on'));
 
+  const mobile = matchMedia('(max-width: 767px)').matches;
   const vs = `attribute vec2 p; void main(){ gl_Position = vec4(p,0.,1.); }`;
+  // Strålföljt fönsterljus: en tänkt korridor med ett fönster i högra väggen, utanför bild. Strålen från
+  // kameran marscheras genom dimman, och i varje steg prövas analytiskt om fönstret syns från punkten
+  // (spröjs och halvskugga som växer med avståndet). Väggar, golv och tak ritas inte; de finns bara som
+  // gränser där ljuset slutar och där fönstrets avtryck syns, svagt, på ett ställe på golvet.
   const fs = `
-  precision mediump float;
-  uniform vec2 r; uniform float t; uniform vec2 m; uniform float s; uniform float lamp;
+  precision ${gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision ? 'highp' : 'mediump'} float;
+  uniform vec2 r; uniform float t; uniform float s; uniform float ljus;
+  uniform float moon, car, carZ, flash, sc;   // sc: hur långt sidan är scrollad, i skärmhöjder
+  uniform vec4 figur;   // gestalt utanför fönstret: x, y, sort (0 människa, 1 korp, tecknet ger riktningen), styrka
+  const float RW = 2.4;
+  const vec3 CAM = vec3(0., 0., 1.6);
+  const vec2 WC = vec2(-1.9, .85), WH = vec2(.85, .55);
   float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
   float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-  float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<5;i++){ v+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return v; }
+  float fbm(vec2 p){ float v=0., a=.5; for(int i=0;i<4;i++){ v+=a*n(p); p=p*2.03+vec2(1.7,9.2); a*=.5; } return v; }
+  float n3(vec3 p){ return n(p.xy + p.z*vec2(.71,1.37)) * .62 + n(p.zx*1.31 + p.y*vec2(1.1,.43) + 7.) * .38; }
+  float ellips(vec2 q, vec2 r){ return (length(q / r) - 1.) * min(r.x, r.y); }
+  vec2 vrid(vec2 q, float a){ float c = cos(a), si = sin(a); return vec2(c*q.x + si*q.y, -si*q.x + c*q.y); }
+  float smin(float a, float b, float k){ float hh = clamp(.5 + .5*(b - a)/k, 0., 1.); return mix(b, a, hh) - k*hh*(1. - hh); }
+  // kapsel som smalnar av från radien ra i a till rb i b (näbb, stjärt, ben)
+  float kapsel(vec2 q, vec2 a, vec2 b, float ra, float rb){
+    vec2 pa = q - a, ba = b - a;
+    float k = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.);
+    return length(pa - ba * k) - mix(ra, rb, k);
+  }
+  // Gestalten som ibland står utanför fönstret, som avståndsfält i fönstrets plan (negativt = inuti)
+  float gestalt(vec2 w){
+    vec2 q = w - figur.xy;
+    if (abs(figur.z) < .5) {   // en tecknad herre i 30-talshatt, från bröstet och uppåt, mjukt sammansmält
+      float d = length(q - vec2(0., .1)) - .18;
+      d = smin(d, ellips(q - vec2(0., .26), vec2(.3, .04)), .04);    // hattbrätte
+      d = smin(d, ellips(q - vec2(0., .35), vec2(.16, .11)), .05);   // hattkulle
+      d = smin(d, ellips(q - vec2(0., -.12), vec2(.09, .12)), .08);  // hals
+      return smin(d, ellips(q - vec2(0., -.5), vec2(.48, .34)), .12);
+    }
+    // Korpen efter fotot, sittande och upprätt med infällda vingar: tung krökt näbb, burrig strupe,
+    // kilformad stjärt som hänger över brädan. Skalas upp kring fötterna så att den sitter kvar på brädan.
+    const float S = 1.3;
+    q.x *= sign(figur.z);
+    q = vec2(q.x, q.y + .56) / S - vec2(0., .56);
+    float d = ellips(vrid(q - vec2(0., -.33), .75), vec2(.19, .115));              // kropp
+    d = smin(d, ellips(vrid(q - vec2(-.05, -.33), .7), vec2(.22, .085)), .03);       // infälld vinge
+    d = smin(d, kapsel(q, vec2(-.14, -.44), vec2(-.27, -.62), .055, .025), .03);     // stjärt
+    d = smin(d, ellips(q - vec2(.08, -.17), vec2(.08, .1)) - .007 * sin(atan(q.y + .17, q.x - .08) * 14.), .04); // strupe
+    d = smin(d, length(q - vec2(.1, -.06)) - .075, .03);                            // huvud
+    d = smin(d, kapsel(q, vec2(.15, -.05), vec2(.27, -.1), .04, .006), .012);        // näbb
+    d = smin(d, kapsel(q, vec2(.24, -.08), vec2(.28, -.115), .012, .004), .01);      // näbbkrok
+    d = min(d, kapsel(q, vec2(0., -.43), vec2(0., -.56), .014, .01));               // ben
+    return min(d, kapsel(q, vec2(.05, -.43), vec2(.06, -.56), .014, .01)) * S;
+  }
+  // Ljus genom fönstret från riktningen L till punkten X (0..1). extra gör kanten suddig: det
+  // används för ljuset som studsar i dimman runt schaktet.
+  float fonster(vec3 X, vec3 L, float extra){
+    float k = (RW - X.x) / L.x;
+    if (k < 0.) return 0.;
+    vec2 w = vec2(X.z + L.z*k, X.y + L.y*k) - WC;
+    float soft = .012 + k * .03 + extra;
+    vec2 e = smoothstep(WH + soft, WH - soft, abs(w));
+    float v  = smoothstep(.03 - soft, .03 + soft, abs(w.x));
+    float hz = smoothstep(.03 - soft, .03 + soft, abs(abs(w.y) - WH.y/3.));
+    float o = e.x * e.y * mix(1., v * hz, .45);   // spröjsen skuggar bara lätt
+    if (figur.w > .01) {
+      float sud = abs(figur.z) < .5 ? .1 : .015;   // människan är suddig, korpen tydligare
+      o *= mix(1., smoothstep(-soft * .8 - sud, soft * .8 + sud, gestalt(w)), figur.w);
+    }
+    return o;
+  }
+  float rummet(vec3 ro, vec3 rd){
+    float te = 7.5;
+    if (rd.z < 0.) te = min(te, (-4.4 - ro.z) / rd.z);
+    if (rd.y < 0.) te = min(te, (-1.1 - ro.y) / rd.y);
+    if (rd.y > 0.) te = min(te, ( 1.7 - ro.y) / rd.y);
+    if (rd.x > 0.) te = min(te, (  RW - ro.x) / rd.x);
+    if (rd.x < 0.) te = min(te, ( -RW - ro.x) / rd.x);
+    return te;
+  }
   void main(){
     vec2 p = (gl_FragCoord.xy - .5*r) / r.y;
-    float tt = t * .6;
-    // dimma i två lager som glider åt olika håll
-    vec2 q = vec2(fbm(p*1.3 + vec2(tt*.04, tt*.015)), fbm(p*1.3 + vec2(-tt*.03, 4.)));
-    float fog = fbm(p*1.7 + q*1.6 + vec2(tt*.02, 0.));
-    // volymetriskt ljus från ett högt fönster uppe till höger
-    vec2 L = vec2(.3*r.x/r.y, .58);
-    vec2 d = p - L;
-    float ang = atan(d.x, -d.y);
-    float cone = smoothstep(.75, .0, abs(ang + .38)) * step(d.y, .0);
-    float rays = .55 + .45 * fbm(vec2(ang*7., tt*.12));
-    float fall = exp(-length(d) * .9);
-    float god = cone * rays * fall * (.35 + fog);
-    // lyktan följer pekaren
-    float lan = exp(-length(p - m) * 2.4) * lamp;
-    vec3 base = vec3(.032, .038, .05);
-    vec3 cool = vec3(.42, .5, .6);
-    vec3 warm = vec3(1., .66, .28);
-    vec3 col = base + cool * fog * fog * .2 + warm * god * .62 + warm * lan * (.2 + fog * .45);
-    // vinjett, scrolltoning och korn
-    float vig = smoothstep(1.35, .25, length(p * vec2(.8, 1.)));
-    col *= mix(.55, 1., vig) * (1. - s * .3);
-    col += (h(gl_FragCoord.xy + fract(t) * 91.) - .5) * .028;
+    vec3 ro = CAM, rd = normalize(vec3(p, -1.1));
+    float te = rummet(ro, rd);
+    vec3 L  = normalize(vec3(1., .92, .28));   // cirka 42° snett ned
+    vec3 L2 = normalize(vec3(1., .1, carZ));
+    vec3 cWin = mix(vec3(1., .64, .3), vec3(.55, .68, .95), moon);
+    vec3 cCar = vec3(1., .9, .72), cFl = vec3(.7, .8, 1.);
+    vec3 li = cWin * 1.6 * ljus + cFl * flash * 3.;
+
+    // Volymen: skarpa schakt plus ett mjukt sken där ljuset studsar i dimman runt dem
+    vec3 acc = vec3(0.);
+    const int N = ${mobile ? 18 : 28};
+    float dt = te / float(N);
+    float j = h(gl_FragCoord.xy + fract(t * 7.) * 31.);
+    for (int i = 0; i < N; i++) {
+      float tt = (float(i) + j) * dt;
+      vec3 X = ro + rd * tt;
+      float d = n3(X * 1.5 + vec3(t*.06, t*.012, -t*.035));
+      d = .2 + d * d * 1.7;
+      vec3 c = li * (fonster(X, L, 0.) + fonster(X, L, .45) * .35);
+      if (car > .01) c += cCar * car * 2.2 * (fonster(X, L2, 0.) + fonster(X, L2, .45) * .35);
+      acc += c * d * dt * exp(-tt * .12);
+    }
+    vec3 col = vec3(.008, .01, .014) + acc * .11;
+
+    // Fönstrets avtryck, bara på golvet där schaktet landar och svagt utfasat runt det
+    if (rd.y < 0.) {
+      float kf = (-1.1 - ro.y) / rd.y;
+      if (kf <= te + .01) {
+        vec3 X = ro + rd * kf;
+        vec3 F = vec3(RW, WC.y, WC.x) - L * ((WC.y + 1.1) / L.y);
+        float plats = exp(-dot(X.xz - F.xz, X.xz - F.xz) * .9);
+        col += li * fonster(X + vec3(0., .002, 0.), L, 0.) * L.y * plats * .09 * exp(-kf * .08);
+      }
+    }
+
+    // Damm: några få korn på olika djup, mjuka (oskarpa) nära kameran och små längre bort. De
+    // glider med scrollen i olika takt och håller sig mest ute vid kanterna, bort från texten.
+    float kant = smoothstep(.12, .55, abs(p.x) / (.5 * r.x / r.y));
+    for (int k = 0; k < 4; k++) {
+      float fk = float(k);
+      float sk = 5. + fk * 3.5;
+      vec2 q = p * sk + vec2(t * .02 * (1. + fk * .3), sc * (1.4 - fk * .25) * sk * .35 + t * .012) + fk * 13.7;
+      vec2 c = floor(q), f = fract(q) - .5;
+      float hc = h(c + fk * 4.3);
+      if (hc > .13) continue;
+      vec2 o = (vec2(h(c + 1.7), h(c + 5.3)) - .5) * .6 + .08 * vec2(sin(t * .3 + hc * 50.), cos(t * .23 + hc * 30.));
+      float rad = mix(.16, .05, fk / 3.);
+      float korn = exp(-dot(f - o, f - o) / (rad * rad));
+      vec3 Y = ro + rd * (1.2 + fk * .9);
+      float lys = .25 + 3. * fonster(Y, L, .1) * ljus + flash;
+      col += mix(cWin, vec3(.8, .82, .85), .5) * korn * lys * mix(.012, .03, fk / 3.) * kant;
+    }
+
+    // Tonkurva, vinjett och scrolltoning. Inget korn: duken har halv upplösning, så kornet blev ett rutnät.
+    col = 1. - exp(-col * 1.35);
+    float vig = smoothstep(1.4, .2, length(p * vec2(.75, 1.)));
+    col *= mix(.5, 1., vig) * (1. - s * .3);
     gl_FragColor = vec4(col, 1.);
   }`;
   const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
@@ -86,10 +192,11 @@ whenIdle(function fog() {
   gl.enableVertexAttribArray(loc);
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = name => gl.getUniformLocation(prog, name);
-  const U = { r: u('r'), t: u('t'), m: u('m'), s: u('s'), lamp: u('lamp') };
+  const U = {};
+  ['r', 't', 's', 'ljus', 'figur', 'moon', 'car', 'carZ', 'flash', 'sc'].forEach(k => { U[k] = u(k); });
 
-  const mobile = matchMedia('(max-width: 767px)').matches;
-  const dpr = Math.min(devicePixelRatio || 1, mobile ? 1 : 1.5) * (mobile ? .75 : 1);
+  // Ljuset är mjukt, så det ritas i låg upplösning och skalas upp; det håller också kostnaden nere
+  const dpr = mobile ? .4 : .5;
   let W, H;
   function size() {
     W = canvas.clientWidth; H = canvas.clientHeight;
@@ -97,71 +204,148 @@ whenIdle(function fog() {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(U.r, canvas.width, canvas.height);
   }
-  size(); addEventListener('resize', size);
+  // Ljusschaktet på skärmen, för glansen på rubriker och kort: från fönstret (A) till golvet (B),
+  // projicerat med samma kamera som i shadern
+  const Lv = (() => { const l = Math.hypot(1, .92, .28); return [1 / l, .92 / l, .28 / l]; })();
+  const proj = (x, y, z) => { const k = 1.1 / (1.6 - z); return [x * k * H + W / 2, H / 2 - y * k * H]; };
+  let schakt;
+  function matSchakt() {
+    const kf = (.85 + 1.1) / Lv[1];
+    const A = proj(2.4, .85, -1.9), B = proj(2.4 - Lv[0] * kf, .85 - Lv[1] * kf, -1.9 - Lv[2] * kf);
+    const len = Math.hypot(B[0] - A[0], B[1] - A[1]), d = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
+    const n = [-d[1], d[0]];
+    schakt = { A, d, n, len, bredd: .13 * H, vinkel: Math.atan2(n[0], -n[1]) * 180 / Math.PI };
+  }
+  window.korpenSchakt = () => schakt;   // för granskning i konsolen
+  size(); matSchakt(); addEventListener('resize', () => { size(); matSchakt(); });
 
-  // pekaren i shaderns koordinater, med tröghet
-  const target = { x: .25, y: -.1 }, cur = { x: .25, y: -.1 };
-  let lamp = 0, lampTarget = mobile ? .7 : 0;
-  addEventListener('pointermove', e => {
-    target.x = (e.clientX - W / 2) / H;
-    target.y = (H / 2 - e.clientY) / H;
-    lampTarget = 1;
-  }, { passive: true });
-
-  // Lyktans dolda text: masken följer lyktan
-  const secret = document.querySelector('.hero-secret');
   const rare = window.korpenRare || {};
-  // Lyktan flimrar och slocknar en kort stund då och då, första gången efter 9–15 sekunder
-  let flickerAt = rare.flicker ? 9 + Math.random() * 6 : Infinity;
+  // Sällsynta ljushändelser i heron: en bil vars strålkastare sveper genom rummet, en blixt, någon
+  // som går förbi utanför fönstret och stannar, eller en korp på fönsterbrädan. Den första kommer
+  // efter 10–18 sekunder, sedan var 12–25 sekund. Längre ned på sidan händer bara blixten, glesare.
+  const ev = { bil: -99, blixt: -99, gast: -99, korp: -99 };
+  let nastaHandelse = rare.ljus ? 10 + Math.random() * 8 : Infinity;
+  // För granskning i konsolen: korpenLjus('bil' | 'blixt' | 'gast' | 'korp' | 'mane')
+  window.korpenLjus = namn => {
+    if (namn === 'mal') { if (window.korpenMal) window.korpenMal(); return; }
+    if (namn === 'mane') { maneMal = maneMal ? 0 : 1; maneByte = (performance.now() - start) / 1000 + 30; return; }
+    ev[namn] = (performance.now() - start) / 1000;
+  };
+  // Testpanel: ?ljustest i adressen visar knappar för alla ljushändelser
+  if (/[?&]ljustest(&|=|$)/.test(location.search)) {
+    const panel = document.createElement('div');
+    panel.className = 'ljustest';
+    panel.setAttribute('role', 'group'); panel.setAttribute('aria-label', 'Prova ljushändelser');
+    [['bil', 'Bil passerar'], ['blixt', 'Blixt'], ['gast', 'Någon utanför'], ['korp', 'Korp på brädan'], ['mane', 'Byt måne/varmt'], ['mal', 'Mal']]
+      .forEach(([k, txt]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.addEventListener('click', () => window.korpenLjus(k)); panel.appendChild(b); });
+    document.body.appendChild(panel);
+  }
+  const bell = (k, len) => (k < 0 || k > len) ? 0 : Math.sin(Math.PI * k / len) ** 2;
+  // Ibland blir fönsterljuset kallt månljus en stund och glider sedan tillbaka
+  let mane = 0, maneMal = 0, maneByte = 20 + Math.random() * 15, dampat = 0;
+  // Fönsterljuset hör till heron och tonas ut när man scrollar vidare
+  let niva = 1;
 
-  // Ljusreflexen kräver mus (lyktan följer pekaren); på pekskärm står den stilla
-  const glans = matchMedia('(hover: hover) and (pointer: fine)').matches && !mobile ? { x: 0, y: 0, l: -1 } : null;
-  const root = document.documentElement.style;
+  const mjuk = x => x * x * (3 - 2 * x), klamp = x => Math.min(1, Math.max(0, x));
+  // Gestalten: en människa går in från ena sidan, stannar och ser in, och går vidare (10 s).
+  // En korp landar på fönsterbrädan, vänder på huvudet och flyger upp igen (9 s).
+  function figur(kg, kk) {
+    if (kg >= 0 && kg < 10) {
+      const x = kg < 3 ? -1.5 + 1.35 * mjuk(kg / 3) : kg < 7 ? -.15 + Math.sin((kg - 3) * .8) * .03 : -.15 + 1.6 * mjuk(klamp((kg - 7) / 3));
+      const gang = kg < 3 || kg > 7 ? Math.abs(Math.sin(kg * 5.5)) * .02 : 0;
+      return [x, gang, 0, 1];
+    }
+    if (kk >= 0 && kk < 9) {
+      const y = kk < .7 ? .8 * (1 - mjuk(kk / .7)) : kk > 8 ? 1.1 * mjuk(kk - 8) : 0;
+      return [.3 + (kk > 8 ? (kk - 8) * .4 : 0), y, kk > 4 && kk < 6.5 ? -1 : 1, 1];
+    }
+    return [0, 0, 0, 0];
+  }
+  // Glansen: rubriker och kort som står i ljusschaktet får ett varmt (eller kallt) band över sig,
+  // i schaktets vinkel. Varje element i bild får bandets läge räknat från sitt eget mått.
   const glansSynliga = new Set();
-  if (glans) {
+  const rot = document.documentElement.style;
+  if (!reduced) {
     document.body.classList.add('glans');
     const io = new IntersectionObserver(es => es.forEach(e => glansSynliga[e.isIntersecting ? 'add' : 'delete'](e.target)));
     document.querySelectorAll('.glans-text, .glans-yta').forEach(el => io.observe(el));
+  }
+  let fargNu = '', gnistor = 0;
+  // Gnister: små ljuspunkter som tänds och slocknar längs bandets mitt på det som står i ljuset
+  // en gnista varannan sekund eller så per element i fullt ljus, oberoende av bildfrekvensen
+  function gnista(r, l, dt) {
+    if (gnistor > 3 || Math.random() > l * dt * .5) return;
+    const { A, d, n, len, bredd } = schakt;
+    // bandets längdled över elementet: hörnens läge längs schaktet
+    const us = [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].map(([x, y]) => (x - A[0]) * d[0] + (y - A[1]) * d[1]);
+    const u0 = Math.max(0, Math.min(...us)), u1 = Math.min(len * 1.4, Math.max(...us));
+    if (u1 <= u0) return;
+    for (let f = 0; f < 6; f++) {
+      const u = u0 + Math.random() * (u1 - u0), sid = (Math.random() - .5) * bredd * .7;
+      const x = A[0] + d[0] * u + n[0] * sid, y = A[1] + d[1] * u + n[1] * sid;
+      if (x < r.left + 4 || x > r.right - 4 || y < r.top + 4 || y > r.bottom - 4) continue;
+      const g = document.createElement('i');
+      g.className = 'gnista'; g.setAttribute('aria-hidden', 'true');
+      g.style.left = Math.round(x) + 'px'; g.style.top = Math.round(y) + 'px';
+      g.style.setProperty('--gs', (.35 + Math.random() * .4).toFixed(2));
+      gnistor++;
+      g.addEventListener('animationend', () => { g.remove(); gnistor--; });
+      document.body.appendChild(g);
+      return;
+    }
+  }
+  function glansa(styrka, mane, blixt, dt) {
+    const c = [255 + (175 - 255) * mane, 198 + (200 - 198) * mane, 132 + (240 - 132) * mane].map((v, i) => Math.round(v + (255 - v) * blixt * (i === 2 ? 1 : .6)));
+    const farg = c.join(', ');
+    if (farg !== fargNu) { fargNu = farg; rot.setProperty('--bc', farg); }
+    const { A, d, n, len, bredd, vinkel } = schakt;
+    const th = vinkel * Math.PI / 180;
+    glansSynliga.forEach(el => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const langs = klamp(((cx - A[0]) * d[0] + (cy - A[1]) * d[1]) / len);
+      const g = Math.abs(r.width * Math.sin(th)) + Math.abs(r.height * Math.cos(th));
+      const mitt = g / 2 + (A[0] - cx) * n[0] + (A[1] - cy) * n[1];
+      const l = styrka * mjuk(klamp(langs / .2)) * (1 - .55 * langs);
+      el.style.setProperty('--ba', vinkel.toFixed(1) + 'deg');
+      el.style.setProperty('--b0', Math.round(mitt - bredd) + 'px');
+      el.style.setProperty('--b1', Math.round(mitt) + 'px');
+      el.style.setProperty('--b2', Math.round(mitt + bredd) + 'px');
+      el.style.setProperty('--bl', l.toFixed(3));
+      if (l > .12) gnista(r, l, dt);
+    });
   }
   let visible = true, running = false, start = performance.now();
   function frame(now) {
     if (!visible || document.hidden) { running = false; return; }
     const t = (now - start) / 1000;
-    if (mobile) { target.x = Math.sin(t * .23) * .35; target.y = Math.cos(t * .17) * .2 - .05; }
-    cur.x += (target.x - cur.x) * .06; cur.y += (target.y - cur.y) * .06;
-    lamp += (lampTarget - lamp) * .03;
-    // Sällsynt: lyktan slocknar en kort stund och tänds igen
     const s = Math.min(1, scrollY / H);
-    // Lyktan hör till heron: den slocknar när heron glider undan, ljuset från fönstret ligger kvar
-    let lampNow = lamp * Math.max(0, 1 - s * 1.6);
-    if (t > flickerAt) {
-      const k = t - flickerAt;
-      lampNow = k < 1.4 ? lampNow * (k < .15 || (k > .3 && k < .38) ? .6 : .02) : lampNow;
-      if (k > 1.4) flickerAt = t + 30 + Math.random() * 30;
+    // "Är ni kvar?" (spok.js) dämpar fönsterljuset
+    dampat += ((window.korpenDim || 0) - dampat) * .03;
+    const hero = 1 - mjuk(klamp((scrollY / H - .45) / .5));
+    if (t > nastaHandelse) {
+      const v = Math.random();
+      if (hero > .5) { ev[v < .35 ? 'bil' : v < .6 ? 'blixt' : v < .82 ? 'gast' : 'korp'] = t; nastaHandelse = t + 12 + Math.random() * 13; }
+      else { ev.blixt = t; nastaHandelse = t + 25 + Math.random() * 25; }
     }
-    // "Är ni kvar?" (spok.js) dämpar lyktan
-    lampNow *= 1 - (window.korpenDim || 0);
-    // Ljusreflexen: lyktans läge och styrka till CSS (glans-text, glans-yta). Nedanför heron bär
-    // besökaren lyktan med sig, svagare, så att reflexerna finns kvar men inte tar fokus.
-    if (glans) {
-      const gx = Math.round(cur.x * H + W / 2), gy = Math.round(H / 2 - cur.y * H);
-      const gl2 = (lampNow + (lamp - lampNow) * .45) * (1 - (window.korpenDim || 0));
-      if (Math.abs(gl2 - glans.l) > .01) { glans.l = gl2; root.setProperty('--ll', gl2.toFixed(3)); }
-      // Varje rubrik och kort i bild får lyktans läge räknat från sitt eget hörn
-      glansSynliga.forEach(el => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--gx', Math.round(gx - r.left) + 'px');
-        el.style.setProperty('--gy', Math.round(gy - r.top) + 'px');
-      });
-    }
-    if (secret) {
-      const px = cur.x * H + W / 2, py = H / 2 - cur.y * H;
-      const b = secret.getBoundingClientRect();
-      secret.style.setProperty('--lx', (px - b.left) + 'px');
-      secret.style.setProperty('--ly', (py - b.top) + 'px');
-      secret.style.setProperty('--lr', Math.round(190 * lampNow) + 'px');
-    }
-    gl.uniform1f(U.t, t); gl.uniform2f(U.m, cur.x, cur.y); gl.uniform1f(U.s, s); gl.uniform1f(U.lamp, lampNow);
+    if (t > maneByte) { maneMal = maneMal ? 0 : 1; maneByte = t + (maneMal ? 15 + Math.random() * 15 : 25 + Math.random() * 25); }
+    mane += (maneMal - mane) * .006;
+    const kb = t - ev.bil, kf = t - ev.blixt;
+    // Ljusnivå: fullt i heron, och kvar så länge någon står i fönstret
+    const fig = figur(t - ev.gast, t - ev.korp);
+    const malNiva = Math.max(hero, fig[3] * .85);
+    niva += (malNiva - niva) * (malNiva > niva ? .5 : .08);
+    const farg = mane;
+    gl.uniform1f(U.moon, farg);
+    gl.uniform1f(U.car, bell(kb, 4.2));
+    gl.uniform1f(U.carZ, -1.6 + Math.min(Math.max(kb, 0), 4.2) * .8)   // samma svep, lite långsammare;
+    gl.uniform1f(U.flash, kf < 0 || kf > 1.2 ? 0 : kf < .08 ? 1 : kf < .16 ? .15 : kf < .26 ? .8 : .8 * Math.exp(-(kf - .26) * 6));
+    gl.uniform4fv(U.figur, fig);
+    gl.uniform1f(U.sc, (scrollY / H) % 50);
+    gl.uniform1f(U.t, t); gl.uniform1f(U.s, s); gl.uniform1f(U.ljus, niva * (1 - dampat * .7));
+    const blixt = kf < 0 || kf > 1.2 ? 0 : kf < .26 ? .8 : .8 * Math.exp(-(kf - .26) * 6);
+    glansa((.85 * niva + blixt * .6) * (1 - dampat * .7), farg, blixt, Math.min(.25, t - (frame.forra || t)));
+    frame.forra = t;
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     requestAnimationFrame(frame);
   }
@@ -169,7 +353,7 @@ whenIdle(function fog() {
 
   if (reduced) { // en rik stillbild, som ritas om när duken byter storlek (då töms den)
     const still = () => {
-      gl.uniform1f(U.t, 12.); gl.uniform2f(U.m, .3, 0.); gl.uniform1f(U.s, 0.); gl.uniform1f(U.lamp, .6);
+      gl.uniform1f(U.t, 12.); gl.uniform1f(U.s, 0.); gl.uniform1f(U.sc, 0.); gl.uniform1f(U.ljus, 1.);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     still();
@@ -265,7 +449,7 @@ document.querySelectorAll('.bars li').forEach(li => li.style.setProperty('--v', 
   // Fliktiteln ändras när besökaren lämnar fliken
   if (R.title) {
     const orig = document.title;
-    document.addEventListener('visibilitychange', () => { document.title = document.hidden ? 'Ni glömde er nyckel …' : orig; });
+    document.addEventListener('visibilitychange', () => { document.title = document.hidden ? 'Kom tillbaka …' : orig; });
   }
   // En rad i gästboken som inte borde stå där
   const grid = document.getElementById('all-reviews');
@@ -437,12 +621,6 @@ if (!hasGsap) {
     /* ---- Arkivet: kapitel man bläddrar i med flikarna eller knapparna, ingen låst scroll ----
        Tidslinjen ritas fram när arkivet kommer in i bild och följer sedan det valda kapitlet. */
     if (A) ScrollTrigger.create({ trigger: '.tl', start: 'top 88%', once: true, onEnter: () => A.reveal() });
-
-    /* ---- Ljuskäglan: stämningsbilderna öppnas som ljuset från fönstret i heron ---- */
-    const cone = ['polygon(49% 0%, 51% 0%, 51% 0%, 49% 0%)', 'polygon(42% 0%, 58% 0%, 94% 100%, 6% 100%)', 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)'];
-    gsap.utils.toArray('.mood-img, .mood-bg').forEach(el => gsap.timeline({ scrollTrigger: { trigger: el.parentElement, start: 'top 92%', end: 'top 20%', scrub: .8 } })
-      .fromTo(el, { clipPath: cone[0] }, { clipPath: cone[1], ease: 'power1.in', duration: 1 })
-      .to(el, { clipPath: cone[2], ease: 'power2.out', duration: 1 }));
 
     /* ---- Byggaren: ettan ligger på ett eget djupplan ---- */
     gsap.fromTo('.builder-num', { yPercent: 14 }, { yPercent: -14, ease: 'none', scrollTrigger: { trigger: '.builder-intro', start: 'top bottom', end: 'bottom top', scrub: true } });
