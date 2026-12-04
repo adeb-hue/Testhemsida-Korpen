@@ -702,26 +702,6 @@
     </div>
   </div>
 
-  <!-- ===== VÄXEL-MODAL (Kontant) ===== -->
-  <div id="vaxelModal" class="modal-overlay" role="dialog" aria-modal="true">
-    <div class="modal" style="width:min(420px,96vw);">
-      <h3 class="u-m-0-0-14 u-f--label">Kontantbetalning</h3>
-      <div class="u-fs-13 u-mb-10" id="vaxelItems"></div>
-      <div class="u-col u-gap-6 u-mb-16" style="border-top:1px solid rgba(221,227,220,0.15);padding-top:10px;display:flex;">
-        <div class="u-jc-between u-fs-13" id="vaxelDiscountRow" style="display:none;color:rgba(150,255,150,0.85);"><span>Rabatt (50%)</span><strong id="vaxelDiscountAmt"></strong></div>
-        <div class="u-jc-between u-fs-1_1r" style="display:flex;"><span>Att betala</span><strong id="vaxelTotal">–</strong></div>
-        <div class="u-jc-between u-fs-1_1r" style="display:flex;"><span>Mottaget</span><strong id="vaxelMottaget">–</strong></div>
-        <div class="u-jc-between u-ai-center u-fs-1_5r" style="display:flex;font-weight:bold;border-top:1px solid rgba(221,227,220,0.15);padding-top:8px;">
-          <span>Ge tillbaka</span><span id="vaxelBelopp" style="color:var(--ok);">0 kr</span>
-        </div>
-      </div>
-      <div class="row u-jc-end u-gap-10">
-        <button type="button" id="vaxelNo" class="btn btn-danger" onclick="handleVaxelNo()">Avbryt</button>
-        <button type="button" id="vaxelYes" class="btn btn-green" onclick="handleVaxelYes()">Genomfört</button>
-      </div>
-    </div>
-  </div>
-
   <!-- ===== DAG-SAMMANFATTNING MODAL ===== -->
   <div id="daySummaryModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="daySummaryTitle" onclick="if(event.target===this)closeDaySummaryModal()">
     <div class="modal sx-modal">

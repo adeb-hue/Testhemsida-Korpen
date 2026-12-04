@@ -184,7 +184,7 @@ whenIdle(function fog() {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { document.documentElement.classList.add('no-gl'); return; }
   gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -338,7 +338,7 @@ whenIdle(function fog() {
     const farg = mane;
     gl.uniform1f(U.moon, farg);
     gl.uniform1f(U.car, bell(kb, 4.2));
-    gl.uniform1f(U.carZ, -1.6 + Math.min(Math.max(kb, 0), 4.2) * .8)   // samma svep, lite långsammare;
+    gl.uniform1f(U.carZ, -1.6 + Math.min(Math.max(kb, 0), 4.2) * .8);   // samma svep, lite långsammare
     gl.uniform1f(U.flash, kf < 0 || kf > 1.2 ? 0 : kf < .08 ? 1 : kf < .16 ? .15 : kf < .26 ? .8 : .8 * Math.exp(-(kf - .26) * 6));
     gl.uniform4fv(U.figur, fig);
     gl.uniform1f(U.sc, (scrollY / H) % 50);
@@ -417,17 +417,16 @@ document.querySelectorAll('.bars li').forEach(li => li.style.setProperty('--v', 
     if (tabs[i].getBoundingClientRect().right > innerWidth || tabs[i].getBoundingClientRect().left < 0)
       tabs[i].scrollIntoView({ block: 'nearest', inline: 'center', behavior: anim ? 'smooth' : 'auto' });
   }
-  const select = show;
   tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(i));
+    t.addEventListener('click', () => show(i));
     t.addEventListener('keydown', e => {
       const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-      if (k) { e.preventDefault(); select(cur + k, true); }
-      if (e.key === 'Home') { e.preventDefault(); select(0, true); }
-      if (e.key === 'End') { e.preventDefault(); select(tabs.length - 1, true); }
+      if (k) { e.preventDefault(); show(cur + k, true); }
+      if (e.key === 'Home') { e.preventDefault(); show(0, true); }
+      if (e.key === 'End') { e.preventDefault(); show(tabs.length - 1, true); }
     });
   });
-  document.querySelectorAll('.arkiv-nav [data-step]').forEach(b => b.addEventListener('click', () => select(cur + +b.dataset.step)));
+  document.querySelectorAll('.arkiv-nav [data-step]').forEach(b => b.addEventListener('click', () => show(cur + +b.dataset.step)));
   // svep på mobil
   const body = document.querySelector('.arkiv-body'); let sx = null;
   body.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
@@ -625,7 +624,8 @@ if (!hasGsap) {
     const hor = a => (a.dataset.sec || a.getAttribute('href').slice(1)).split(' ').includes(id);
     navLinks.forEach(a => { const on = !!id && hor(a); a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
     const link = id && [...document.querySelectorAll('.nav-links a')].find(hor);
-    if (!link || !ind) { gsap.to(ind, { autoAlpha: 0, duration: .3 }); return; }
+    if (!ind) return;
+    if (!link) { gsap.to(ind, { autoAlpha: 0, duration: .3 }); return; }
     const a = link.getBoundingClientRect(), n = navWrap.getBoundingClientRect();
     gsap.to(ind, { x: a.left - n.left + 16, scaleX: (a.width - 32) / 100, autoAlpha: 1, duration: .6, ease: 'expo.out' });
   }
@@ -784,55 +784,40 @@ if (!hasGsap) {
 
 /* ---------- Bilderna: sedda genom gammalt, ojämnt fönsterglas ----------
    Glaset syns alltid (bucklor, ljusreflex, lätt färgbrytning).
-   Reducerad rörelse: stillastående glas. */
+   Reducerad rörelse: stillastående glas. Öppnas sidan från file:// vägrar webbläsaren
+   ge WebGL bildpixlarna, och då visas bilderna utan glas. */
 (function antiqueGlass() {
   const VS = 'attribute vec2 p; varying vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }';
   const FS = `precision mediump float;
-uniform sampler2D T; uniform vec2 R, I, M; uniform float S, Tm;
+uniform sampler2D T; uniform vec2 R, I; uniform float Tm;
 varying vec2 v;
 vec2 cover(vec2 uv){ float ra = R.x / R.y, ia = I.x / I.y; vec2 sc = ra > ia ? vec2(1., ia / ra) : vec2(ra / ia, 1.); return (uv - .5) * sc + .5; }
 vec3 tex(vec2 uv){ return texture2D(T, clamp(cover(uv), .001, .999)).rgb; }
 void main(){
-  vec2 asp = vec2(R.x / R.y, 1.);
   // Grundglaset: långsamma, ojämna vågor som i handblåst fönsterglas
   float t = Tm * .12;
   vec2 wave = vec2(
     sin(v.y * 9. + sin(v.x * 4. + t) * 1.6) + .5 * sin(v.y * 23. + v.x * 5. - t * 1.3),
     cos(v.x * 7. + sin(v.y * 5. - t) * 1.4) + .5 * cos(v.x * 19. - v.y * 6. + t * 1.1)
   ) * .0018;
-  // Linsen: förstorar under pekaren, starkast i mitten
-  vec2 d = (v - M) * asp; float L = length(d), r = .12;
-  float f = smoothstep(r, 0., L) * S;
-  vec2 lens = -(d / asp) * f * .32;
-  vec2 uv = v + wave * (1. + 3. * f) + lens;
-  vec2 ca = (wave * .3 + d / asp * f * .03);
+  vec2 uv = v + wave, ca = wave * .3;
   vec3 c = vec3(tex(uv + ca).r, tex(uv).g, tex(uv - ca).b);
   // svag efterbild, som en dubbelexponering i glaset
-  vec3 g = tex(uv + vec2(.012, -.005));
-  c = mix(c, max(c, g), .06 + .22 * f);
+  c = mix(c, max(c, tex(uv + vec2(.012, -.005))), .06);
   // ljusreflex som glider diagonalt över rutan
-  float band = v.x * .8 + v.y * .6 + (M.x - .5) * .25 * S - fract(t * .35) * 2.6 + .6;
+  float band = v.x * .8 + v.y * .6 - fract(t * .35) * 2.6 + .6;
   c += smoothstep(.09, 0., abs(band)) * .07 + smoothstep(.02, 0., abs(band - .06)) * .05;
-  // linsens kant
-  float rim = smoothstep(r * .84, r * .97, L) * smoothstep(r * 1.04, r * .97, L) * S;
-  c += rim * .1;
   // glasets ojämna tjocklek mörkar kanterna en aning
   vec2 e = abs(v - .5) * 2.;
   c *= 1. - .12 * pow(max(e.x, e.y), 6.);
   gl_FragColor = vec4(c, 1.);
 }`;
-  // Från file:// vägrar webbläsaren ge WebGL bildpixlarna, så då används inbäddade kopior
-  const local = location.protocol === 'file:';
-  if (local && !window.GLASS_TEX) {
-    const sc = document.createElement('script'); sc.src = 'bilder/glas-texturer.js';
-    sc.onload = () => antiqueGlass(); document.head.appendChild(sc); return;
-  }
   [
-    { host: document.querySelector('.pc-front'), area: document.querySelector('.pc-front'), src: 'bilder/vykort-korpen.jpg', key: 'vykort' },
-    { host: document.querySelector('.mood-img'), area: document.querySelector('.mood-band'), src: 'bilder/foto/korridoren-bred.webp', key: 'korridor' },
+    { host: document.querySelector('.pc-front'), area: document.querySelector('.pc-front'), src: 'bilder/vykort-korpen.jpg' },
+    { host: document.querySelector('.mood-img'), area: document.querySelector('.mood-band'), src: 'bilder/foto/korridoren-bred.webp' },
   ].forEach(setup);
 
-  function setup({ host, area, src, key }) {
+  function setup({ host, area, src }) {
     if (!host || !area) return;
     const c = document.createElement('canvas');
     c.className = 'glass'; c.setAttribute('aria-hidden', 'true');
@@ -847,14 +832,14 @@ void main(){
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const U = {}; ['R', 'I', 'M', 'S', 'Tm'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+    const U = {}; ['R', 'I', 'Tm'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
 
     let ready = false, raf = 0, visible = false;
-    const s = 0, m = { x: .5, y: .5 }, t0 = performance.now();
+    const t0 = performance.now();
     function draw() {
       if (!ready) return;
       gl.viewport(0, 0, c.width, c.height);
-      gl.uniform2f(U.R, c.width, c.height); gl.uniform2f(U.M, m.x, m.y); gl.uniform1f(U.S, s);
+      gl.uniform2f(U.R, c.width, c.height);
       gl.uniform1f(U.Tm, reduced ? 2 : (performance.now() - t0) / 1000);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -872,7 +857,7 @@ void main(){
     const kick = () => { if (!raf && visible && !reduced) raf = requestAnimationFrame(loop); };
 
     const img = new Image();
-    img.src = local && window.GLASS_TEX ? window.GLASS_TEX[key] : src;
+    img.src = src;
     img.decode().then(() => {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);

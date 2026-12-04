@@ -168,8 +168,6 @@
   }
   const admVisible=()=>admById('adminSettings')?.style.display==='block'&&!document.hidden;
   function admStopTimers(){ clearInterval(ADM.timer); clearInterval(ADM.devTimer); ADM.timer=ADM.devTimer=null; }
-  // Äldre anrop (knappar som tidigare fällde ut en sektion) öppnar motsvarande panel
-  function adminAccordion(id){ const map={personalContent:'personal',catalogContent:'personal',productsContent:'produkter',displayAdminContent:'skarmar',welcomeEditContent:'sidan',reviewsContent:'recensioner',lonContent:'loner'}; admOpen(map[id]||'lage'); }
   // Menyn på smala skärmar: knappen visar sidan man är på och fäller ut alla sidor (app.css, HANTERAS MENY)
   function admNavMenu(open){
     const nav=admById('admNav'), t=admById('admNavToggle'); if(!nav||!t) return;

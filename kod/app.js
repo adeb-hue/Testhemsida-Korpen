@@ -99,7 +99,6 @@
   document.getElementById('loginModal')?.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !e.target.closest('input')) closeLoginModal(); });
   document.getElementById('loginNameInput')?.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); document.getElementById('loginPasswordInput')?.focus(); } if(e.key === 'Escape'){ closeLoginModal(); } });
   document.getElementById('loginPasswordInput')?.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); submitLogin(); } if(e.key === 'Escape'){ closeLoginModal(); } });
-  function promptPassword(){ openLoginModal(); }
 
   /* ============================== TANGENTBORDS-HJÄLP ============================== */
   function toggleKbHelp(){
@@ -273,7 +272,6 @@
   function _cacheLSKey(key){ return PERSIST_CACHE_PREFIX + key; }
   function persistCacheWrite(key, value){ if(PREVIEW) return; try{ localStorage.setItem(_cacheLSKey(key), JSON.stringify({t:Date.now(),v:value})); }catch(_e){} }
   function persistCacheRead(key){ try{ const raw=localStorage.getItem(_cacheLSKey(key)); if(!raw) return null; const obj=JSON.parse(raw); if(!obj||!('v' in obj)) return null; return obj.v; }catch(_e){ return null; } }
-  function _snapshotScore(v){ if(!v||typeof v!=='object') return {dates:0,entries:0}; const dates=Object.keys(v).length; const entries=Object.values(v).reduce((s,d)=>s+(Array.isArray(d?.entries)?d.entries.length:0),0); return {dates,entries}; }
   // Den lokala kopian av statistiken tappar aldrig något. Varje ny version slås ihop med kopian dag för dag: köp, insläpp och
   // re-entry-pass som bara finns i kopian behålls, och summorna blir aldrig lägre än kopians. Lägre siffror tas bara emot när en
   // admin ändrat dagen för hand (_editedAt). Då klarar kopian även en server som skrivit nollor över allt.
@@ -417,7 +415,6 @@
   let _pendingKontantChange = 0;
   let _pendingKontantDricks = 0;
   let _dricksMode = false;
-  let _pendingKontantLabel = '';
   let _doRefresh = null;
 
   // Köstatusen "Stängt för kvällen" sparas som förut (äldre enheter och test.html känner igen den), men visas som "Stängt för idag"
@@ -428,17 +425,10 @@
   // Ett värde som argument i en inline-hanterare (onclick="f(...)"): JSON ger en giltig JS-sträng och escapeHtml skyddar attributet.
   function jsArg(v){ return escapeHtml(JSON.stringify(v==null?'':String(v))); }
 
-  function getReEntryStatsForDate(date){ if(date!==todayStr()) return {created:0,used:0,lines:[]}; const db=loadReEntry(); const passes=Array.isArray(db.passes)?db.passes:[]; const created=passes.length; const used=passes.reduce((sum,p)=>sum+Number(p.count||0),0); const lines=passes.slice().sort((a,b)=>Number(b.count||0)-Number(a.count||0)).map(p=>`${p.label||'Pass'} — ${Number(p.count||0)} gånger`); return {created,used,lines}; }
   function safePrepend(parent,node){ try{ if(!parent||!node) return; if(typeof parent.prepend==='function') parent.prepend(node); else parent.insertBefore(node,parent.firstChild||null); }catch(e){} }
   function normalizeRangeStr(s){ s=(s||'').trim(); s=s.replace(/\s*/g,''); s=s.replace('-','–'); const parts=s.split('–'); if(parts.length!==2) return null; if(!/^\d{1,2}:\d{2}$/.test(parts[0])||!/^\d{1,2}:\d{2}$/.test(parts[1])){ const toHHMM=(x)=>{ const m=/^(\d{1,2})(?::?(\d{2}))?$/.exec(x); if(!m) return null; return `${String(+m[1]).padStart(2,'0')}:${String(m[2]?+m[2]:0).padStart(2,'0')}`; }; const a=toHHMM(parts[0]),b=toHHMM(parts[1]); if(!a||!b) return null; return `${a}–${b}`; } return `${parts[0]}–${parts[1]}`; }
   function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
   function setRandomWelcome(name){ const w=document.getElementById('welcomeUser'); if(!w) return; const g=['Välkommen '+name+'!','Rysligt kul att se dig, '+name+'!','Kul att se dig igen, '+name+'!','Välkommen tillbaka, '+name+'!','God dag, '+name+'!','Hej igen, '+name+'!']; w.textContent=pick(g); }
-
-  const STATS_OPEN_DAYS_KEY='statsOpenDaysV1';
-  function loadOpenStatsDays(){ try{ const arr=JSON.parse(localStorage.getItem(STATS_OPEN_DAYS_KEY)||'[]'); return Array.isArray(arr)?arr:[]; }catch(_e){ return []; } }
-  function saveOpenStatsDays(arr){ try{ localStorage.setItem(STATS_OPEN_DAYS_KEY,JSON.stringify((arr||[]).slice(0,20))); }catch(_e){} }
-  function rememberStatsDayOpen(date,isOpen){ const cur=loadOpenStatsDays(); const has=cur.includes(date); const next=isOpen?(has?cur:[date,...cur]):cur.filter(d=>d!==date); saveOpenStatsDays(next); }
-
 
   function setWelcomeFAQText(raw){ const box=document.getElementById('welcomeFaqContent'); const panel=document.getElementById('welcomeInfoPanel'); if(!box) return; const txt=(raw||'').trim(); if(!txt){ box.innerHTML=''; if(panel) panel.style.display='none'; return; } if(panel) panel.style.display='block'; const blocks=txt.split(/\n{2,}/).map(b=>b.trim()).filter(Boolean); box.innerHTML=blocks.map(block=>{ const lines=block.split('\n'); const q=escapeHtml(lines[0].trim()); const a=lines.slice(1).join('\n').trim(); if(!a) return `<details class="faq-item"><summary class="faq-q">${q}</summary></details>`; return `<details class="faq-item"><summary class="faq-q">${q}</summary><div class="faq-a">${escapeHtml(a).replace(/\n/g,'<br>')}</div></details>`; }).join(''); }
 
@@ -468,7 +458,6 @@
   function loadGuestHidden(){ return !!dbGet(GUEST_HIDDEN_KEY,false); }
   async function toggleGuestHidden(){ guestHidden=!guestHidden; await saveGuestHidden(guestHidden); updateTopbar(); }
 
-
   const STAFF_BROADCAST_KEY='staffBroadcastV1';
   const _LIVE_KEYS=[OPENING_KEY,OPENING_MANUAL_KEY,QUEUE_KEY,OPEN_DATES_KEY,OPEN_TICKETS_KEY,ADMIT_KEY,REENTRY_KEY,GUEST_HIDDEN_KEY,STAFF_BROADCAST_KEY];
   let _liveBusy=false, _liveLastFull=0;
@@ -479,7 +468,6 @@
   // Personal, insläpp och kötidsdisplayen kollar var 3:e sekund. Gästsidan var 15:e, och en dold flik var 60:e.
   function _livePollDelay(){ if(document.hidden) return 60000; if(loggedInUser||document.querySelector('.field-view,.display-view')) return 3000; return 15000; }
   async function setupLiveStatus(){ openingHours=loadOpeningHours(); queueTime=getEffectiveQueueTime(); if(openingHours==='Stängt') queueTime='Stängt'; updateTopbar(); let lastRun=0; const tick=async()=>{ if(Date.now()-lastRun<_livePollDelay()){ setTimeout(tick,1000); return; } lastRun=Date.now(); try{ await _liveSync(false); checkScheduledOpen(); checkScheduledClose(); const oh=loadOpeningHours(); const newOpening=oh||'Stängt'; const newQueue=(newOpening==='Stängt')?'Stängt':getEffectiveQueueTime(); if(newOpening!==openingHours||newQueue!==queueTime){ openingHours=newOpening; queueTime=newQueue; updateTopbar(); refreshDisplayOverlay(); refreshCockpitIfOpen(); } }catch(_e){} setTimeout(tick,1000); }; setTimeout(tick,3000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) _liveSync(true); }); }
-
 
   // Schemat öppnar bara från en inloggad personalenhet, inom passet och inte om personalen har valt Stängt för hand i dag.
   // Den manuella stängningen (openingManualV1 = dagens datum) gäller resten av dagen eller tills någon väljer en öppettid.
@@ -507,7 +495,6 @@
   function getCostsForDate(dateStr){ if(dateStr===todayStr()) return getDailyCosts(); const hist=loadSalesHistory(); return Number(hist[dateStr]?.costs||0); }
   function getDailyCosts(){ return Number(loadDailyCosts().costs||0); }
   function loadDailyForecast(){ let o=dbGet(DAILY_FORECAST_KEY,defaultDailyForecast()); if(o.date!==todayStr()) o=defaultDailyForecast(); o.target=Math.max(0,Number(o.target||0)); o.fallbackAvg=Math.max(0,Number(o.fallbackAvg||0)); return o; }
-  function saveDailyForecast(next){ const safe=next&&typeof next==='object'?next:{}; const o={date:todayStr(),target:Math.max(0,Number(safe.target||0)),fallbackAvg:Math.max(0,Number(safe.fallbackAvg||0))}; dbSet(DAILY_FORECAST_KEY,o).catch(()=>{}); }
 
   function loadSalesHistory(){ return dbGet(SALESHISTORY_KEY,defaultSalesHistory()); }
   function saveSalesHistory(h){ const _persist=(data)=>{ const _attempt=(n)=>dbSet(SALESHISTORY_KEY,data||{}).catch(e=>{ if(n>0) return new Promise(r=>setTimeout(r,1500)).then(()=>_attempt(n-1)); showSaveError('⚠ Köpet sparades INTE på servern — notera det manuellt och försök igen!'); }); _attempt(2); }; const _mergeWithServer=(serverHist)=>{ const today=todayStr(); const merged=Object.assign({},h,serverHist); Object.keys(h).forEach(d=>{ if(d>=today || (h[d]?._clientTs||0)>(serverHist[d]?._clientTs||0)) merged[d]=h[d]; }); _db.cache.set(SALESHISTORY_KEY,_clone(merged)); _persist(merged); }; if(!_db.serverLoaded.has(SALESHISTORY_KEY)){ const p=_db.inflight.has(SALESHISTORY_KEY)?_db.inflight.get(SALESHISTORY_KEY):dbFetch(SALESHISTORY_KEY,defaultSalesHistory()); p.then(_mergeWithServer).catch(()=>_persist(h)); }else{ _persist(h); } }
@@ -528,7 +515,6 @@
   // Tider som "17:30–21:30", "17–21", "17.30-21" och pass över midnatt ("20:00–01:00")
   function parseWorkHoursStr(s){ const m=String(s||'').match(/(\d{1,2})(?:[:.](\d{2}))?\s*[–—\-]\s*(\d{1,2})(?:[:.](\d{2}))?/); if(!m) return 0; const a=Number(m[1])+Number(m[2]||0)/60, b=Number(m[3])+Number(m[4]||0)/60; if(a>24||b>24) return 0; const diff=b>a?b-a:b+24-a; return diff>0&&diff<=16?+diff.toFixed(2):0; }
 
-
   function snapshotStaffHoursToday(){ const snap={}; Object.keys(userData).forEach(name=>{ if(userData[name]&&typeof userData[name].hours==='string') snap[name]={hours:userData[name].hours||'',task:userData[name].task||''}; }); const oh=(openingHours&&openingHours!=='Stängt')?parseWorkHoursStr(openingHours):null; mutateSalesHistory(hist=>{ const day=ensureHistDay(hist,todayStr()); if(!day.staffHours) day.staffHours={}; Object.assign(day.staffHours,_clone(snap)); if(oh) day.openingHrs=oh; }); }
 
   function toggleUpcomingShifts(){ const list=document.getElementById('upcomingShiftsList'); const chevron=document.getElementById('upcomingChevron'); if(!list) return; const open=list.style.display!=='none'; list.style.display=open?'none':''; if(chevron) chevron.style.transform=open?'rotate(180deg)':'rotate(0deg)'; localStorage.setItem('upcomingShiftsOpen',String(!open)); }
@@ -538,20 +524,6 @@
   function shiftNeedsConfirm(s){ return !!(s&&(s.hours||s.task)&&s.confirmed===false); }
   function loadShiftPlan(){ const v=dbGet(SHIFT_PLAN_KEY,null); return (v&&typeof v==='object')?v:{}; }
   function saveShiftPlan(p){ dbSet(SHIFT_PLAN_KEY,p||{}).catch(()=>{}); }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
   function deleteStatsDay(date){ if(!isAdmin||!date) return; window._deletingDate=date; const lbl=document.getElementById('deleteDayLabel'); if(lbl) lbl.textContent=`All statistik för ${date} kommer att tas bort.`; const err=document.getElementById('deleteDayError'); if(err) err.textContent=''; const inp=document.getElementById('deleteDayPassInput'); if(inp) inp.value=''; const m=document.getElementById('deleteDayModal'); if(m) m.style.display='flex'; setTimeout(()=>inp?.focus(),80); }
   function closeDeleteDayModal(){ const m=document.getElementById('deleteDayModal'); if(m) m.style.display='none'; window._deletingDate=null; document.getElementById('deleteDayStep1').style.display=''; document.getElementById('deleteDayStep2').style.display='none'; }
@@ -607,7 +579,6 @@
   function mutateSalesHistory(apply){ return _mutateShared(SALESHISTORY_KEY,{load:loadSalesHistory,normalize:p=>(p&&typeof p==='object'&&!Array.isArray(p)&&Object.keys(p).length)?p:null,save:_saveSalesHistoryNow},apply).then(()=>{ _statsDirty=true; }); }
   function _saveSalesHistoryNow(h){ const _attempt=(n)=>dbSet(SALESHISTORY_KEY,h||{}).catch(e=>{ if(n>0) return new Promise(r=>setTimeout(r,1500)).then(()=>_attempt(n-1)); showSaveError('⚠ Köpet sparades INTE på servern — notera det manuellt och försök igen!'); }); return _attempt(2); }
   function addOpenTicket({label,adult,child,sum}){ const lbl=(label||'').trim()||null; const seq=lbl?null:Number(loadOpenTickets().seq||0)+1; const id=seq?`${todayStr().replaceAll('-','')}-${String(seq).padStart(3,'0')}`:null; const item={id,label:lbl,time:new Date().toLocaleTimeString(),createdAt:new Date().toISOString(),adult:Number(adult||0),child:Number(child||0),sum:Number(sum||0)}; mutateOpenTickets(o=>{ if(seq) o.seq=Math.max(Number(o.seq||0),seq); if(!o.items.some(x=>x.createdAt===item.createdAt)) o.items.unshift({...item}); }); return item; }
-  function isJustCreated(iso,seconds=8){ const t=Date.parse(iso||''); if(!t) return false; return (Date.now()-t)<seconds*1000; }
   function loadAdmissions(){ let o=dbGet(ADMIT_KEY,defaultAdmissions()); if(!o||o.date!==todayStr()) o=defaultAdmissions(); o.entries=Array.isArray(o.entries)?o.entries:[]; o.count=Number(o.count||0); return o; }
   function saveAdmissions(o){ const safe=o&&typeof o==='object'?o:defaultAdmissions(); if(safe.date!==todayStr()) safe.date=todayStr(); if(!Array.isArray(safe.entries)) safe.entries=[]; safe.count=Number(safe.count||0); const _attempt=(n)=>dbSet(ADMIT_KEY,safe).catch(e=>{ if(n>0) return new Promise(r=>setTimeout(r,1500)).then(()=>_attempt(n-1)); showSaveError('⚠ Insläpp sparades inte på servern — räknarens siffra kan vara fel. Kontrollera uppkopplingen!'); }); return _attempt(2); }
   function bumpAdmissions(n,isoTs){ n=Math.max(0,Number(n||0)); if(!n) return null; const ts=isoTs||new Date().toISOString(); mutateAdmissions(o=>{ if(o.entries.some(e=>e.ts===ts)) return; o.count=Math.max(0,Number(o.count||0)+n); o.entries.push({ts,n}); }); try{recordAdmission(n,ts,loggedInUser||'—');}catch(_e){} queueTime=getEffectiveQueueTime(); updateTopbar(); refreshCockpitIfOpen(); return ts; }
@@ -628,7 +599,6 @@
   function showAdmissionReconcile(){ if(!isAdmin) return; const panel=document.getElementById('admitReconcilePanel'); if(!panel) return; if(panel.innerHTML){_closeReconcilePanel();return;} const r=reconcileAdmissionsForDate(todayStr()); const row=(label,val)=>`<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:13px;"><span style="opacity:0.7;">${label}</span><strong>${val}</strong></div>`; let action=''; if(r.diff===0){action=`<div style="margin-top:8px;font-size:12px;color:rgba(60,180,100,0.9);">✓ Allt stämmer</div>`;}else if(r.diff>0){action=`<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="font-size:12px;color:rgba(255,160,60,0.9);">${r.diff} saknas i räknaren</span><button class="btn btn-green" type="button" onclick="correctAdmissionCount(${Number(r.fromHistory)||0})">Korrigera till ${r.fromHistory}</button></div>`;}else{action=`<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;"><span style="font-size:12px;color:rgba(255,160,60,0.9);">${-r.diff} för många i räknaren</span><button class="btn" type="button" onclick="correctAdmissionCount(${Number(r.fromHistory)||0})">Korrigera till ${r.fromHistory}</button></div>`;} panel.innerHTML=`<div style="margin-top:8px;background:rgba(0,0,0,.3);border-radius:8px;padding:10px 14px;">${row('Räknaren',r.current)}${row('Biljetter (använda)',r.fromTickets)}${row('Re-entry',r.fromReEntry)}${row('Historiken totalt',r.fromHistory)}${action}</div>`; setTimeout(()=>{ _reconcileClickAway=(e)=>{ const p=document.getElementById('admitReconcilePanel'); if(!p||!p.innerHTML){_closeReconcilePanel();return;} if(!p.contains(e.target)&&!e.target.closest('button[onclick*="showAdmissionReconcile"]')){_closeReconcilePanel();} }; document.addEventListener('click',_reconcileClickAway); },0); }
   function buildReentryByHour(dateStr){ const day=loadSalesHistory()[dateStr]||{}; const passes=Array.isArray(day.reEntryPasses)?day.reEntryPasses:[]; const out=Array(24).fill(0); passes.forEach(p=>(Array.isArray(p.uses)?p.uses:[]).forEach(ts=>{out[new Date(ts).getHours()]++;})); return out; }
   function correctAdmissionCount(n){ if(!isAdmin) return; const today=todayStr(); const hist=loadSalesHistory(); const o=loadAdmissions(); const totalToAdd=n-o.count; if(totalToAdd===0){refreshCockpitIfOpen();return;} if(totalToAdd>0){ const day=hist[today]||{}; const entries=Array.isArray(day.entries)?day.entries:[]; const expH=Array(24).fill(0); entries.filter(e=>e.used&&e.ticketUid).forEach(e=>{expH[new Date(e.ticketUid).getHours()]+=Number(e.adult||0)+Number(e.child||0);}); const actH=guestBucketsByHour(); const reH=buildReentryByHour(today); const hintH=Array(24).fill(0); for(let h=0;h<24;h++){const d=expH[h]-Math.max(0,actH[h]-reH[h]);if(d>0)hintH[h]=d;} ensureHistDay(hist,today); let rem=totalToAdd; for(let h=0;h<24&&rem>0;h++){if(hintH[h]>0){const chunk=Math.min(rem,hintH[h]);const ts=new Date(today+'T'+String(h).padStart(2,'0')+':30:00').toISOString();o.entries.push({ts,n:chunk});hist[today].admissionsEntries.push({ts,n:chunk,staffer:loggedInUser||'—'});rem-=chunk;}} if(rem>0){const ts=new Date().toISOString();o.entries.push({ts,n:rem});hist[today].admissionsEntries.push({ts,n:rem,staffer:loggedInUser||'—'});} }else{ let excess=-totalToAdd; const arr=o.entries; while(excess>0&&arr.length>0){const last=arr[arr.length-1];if(Number(last.n||0)<=excess){excess-=Number(last.n||0);arr.pop();}else{last.n=Number(last.n)-excess;excess=0;}} ensureHistDay(hist,today); const adm=hist[today].admissionsEntries; let hExcess=-totalToAdd; while(hExcess>0&&adm.length>0){const last=adm[adm.length-1];if(Number(last.n||0)<=hExcess){hExcess-=Number(last.n||0);adm.pop();}else{last.n=Number(last.n)-hExcess;hExcess=0;}} } o.count=n; saveAdmissions(o); saveSalesHistory(hist); _closeReconcilePanel(); refreshCockpitIfOpen(); }
-  function reEntryAdmittedToday(){ const db=loadReEntry(); const passes=Array.isArray(db.passes)?db.passes:[]; return passes.reduce((sum,p)=>sum+Number(p.count||0),0); }
   function loadReEntry(){ let o=dbGet(REENTRY_KEY,defaultReEntry()); if(!o||o.date!==todayStr()){ const fresh=defaultReEntry(); dbSet(REENTRY_KEY,fresh).catch(()=>{}); return fresh; } o.passes=Array.isArray(o.passes)?o.passes:[]; return o; }
   function saveReEntry(o){ const safe=o&&typeof o==='object'?o:defaultReEntry(); if(safe.date!==todayStr()) safe.date=todayStr(); if(!Array.isArray(safe.passes)) safe.passes=[]; dbSet(REENTRY_KEY,safe).catch(()=>{}); }
   function addReEntry(label){ const lab=(label||'').trim(); if(!lab) return null; const db=loadReEntry(); const id=Math.random().toString(36).slice(2,8); const createdAt=new Date().toISOString(); db.passes.push({id,label:lab,count:0,uses:[],createdAt}); saveReEntry(db); histUpsertReEntryPass({id,label:lab,createdAt}); return id; }
@@ -726,7 +696,6 @@
 
   function isAnyModalOpen(){ const pay=document.getElementById('payModal'); const appr=document.getElementById('approveModal'); const login=document.getElementById('loginModal'); const lock=document.getElementById('kassaLockModal'); return (pay&&pay.style.display==='flex')||(appr&&appr.style.display==='flex')||(login&&login.classList.contains('active'))||(lock&&lock.classList.contains('active')); }
   function isTypingContext(){ const a=document.activeElement; if(!a) return false; const tag=(a.tagName||'').toLowerCase(); return tag==='input'||tag==='textarea'||a.isContentEditable; }
-  function addProductByNameMatch(regex){ const prods=loadProducts(); const p=prods.find(x=>regex.test(String(x.name||'').toLowerCase())); if(!p) return false; const kassaOpen=document.getElementById('kassaContainer')?.style.display==='block'; const closed=(openingHours==='Stängt'&&!isAdmin); if(!kassaOpen||closed) return false; addItem(p.name,p.price); return true; }
   function addProductByIndex(idx){ const prods=loadProducts(); const p=prods[idx]; if(!p) return false; const kassaOpen=document.getElementById('kassaContainer')?.style.display==='block'; const closed=(openingHours==='Stängt'&&!isAdmin); if(!kassaOpen||closed) return false; addItem(p.name,p.price); return true; }
 
   document.addEventListener('keydown',(e)=>{
@@ -784,7 +753,6 @@
   function toggleKassaSound(){ const on=!kassaSoundOn(); localStorage.setItem('kassaSoundV1',on?'on':'off'); syncKassaSoundBtn(); if(on) KorpenSound.chime(); }
   function syncKassaSoundBtn(){ const b=document.getElementById('kassaSoundBtn'); if(!b) return; const on=kassaSoundOn(); b.classList.toggle('is-off',!on); b.setAttribute('aria-pressed',String(on)); b.title=on?'Ljud vid köp: på':'Ljud vid köp: av'; }
 
-
   function openKontantModal(){
     const total=cartFinalSum();
     const raw=cartSumRaw();
@@ -807,7 +775,6 @@
     setTimeout(()=>{ inp?.focus(); inp?.select(); }, 60);
   }
   function closeKontantModal(){ document.getElementById('kontantModal').style.display='none'; }
-  function openKontantLabelFocus(){ setTimeout(()=>{ document.getElementById('kontantLabelInput')?.focus(); }, 60); }
 
   function updateKontantChange(){
     const inp=document.getElementById('kontantReceivedInput');
@@ -930,19 +897,6 @@
     closeKontantModal();
     if(_displayActive) pushDisplayCart();
   }
-  function handleVaxelYes(){
-    _pendingKontantChange=0;
-    _pendingPayChoice='Kontant';
-    _pendingPaySumText=`Summa: ${cartFinalSum()} kr \u2022 Betalning: Kontant`;
-    closeVaxelModal();
-    handleApproveYes();
-  }
-  function handleVaxelNo(){
-    _pendingPayChoice=null; _pendingKontantChange=0;
-    closeVaxelModal();
-    if(_displayActive) pushDisplayCart();
-  }
-
   function openApproveModal(){
     const el=document.getElementById('approveModal');
     const meta=document.getElementById('approveMeta');
@@ -954,32 +908,6 @@
     if(el) el.style.display='flex';
   }
   function closeApproveModal(){ const el=document.getElementById('approveModal'); if(el) el.style.display='none'; }
-
-  function openVaxelModal(received, total, change){
-    const el=document.getElementById('vaxelModal');
-    // Varor
-    const itemsEl=document.getElementById('vaxelItems');
-    if(itemsEl) itemsEl.innerHTML=Object.entries(cart).map(([name,i])=>
-      `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(221,227,220,0.08);">
-        <span>${escapeHtml(name)} <span style="opacity:0.5;">x${i.qty}</span></span><span>${i.qty*i.price} kr</span>
-      </div>`).join('');
-    // Rabatt
-    const raw=cartSumRaw();
-    const discRow=document.getElementById('vaxelDiscountRow');
-    const discAmt=document.getElementById('vaxelDiscountAmt');
-    if(discountApplied){ if(discRow) discRow.style.display='flex'; if(discAmt) discAmt.textContent=`-${raw-total} kr`; }
-    else{ if(discRow) discRow.style.display='none'; }
-    // Summor
-    const totEl=document.getElementById('vaxelTotal');
-    const motEl=document.getElementById('vaxelMottaget');
-    const belopp=document.getElementById('vaxelBelopp');
-    if(totEl) totEl.textContent=`${total} kr`;
-    if(motEl) motEl.textContent=`${received} kr`;
-    if(belopp){ belopp.textContent=`${change} kr`; belopp.style.color=change>0?'#6f6':'#dde3dc'; }
-    if(el) el.style.display='flex';
-    setTimeout(()=>{ document.getElementById('vaxelYes')?.focus(); }, 60);
-  }
-  function closeVaxelModal(){ const el=document.getElementById('vaxelModal'); if(el) el.style.display='none'; }
 
   function performCheckout(payType,tips=0){
     if(!Object.keys(cart).length) return;
@@ -1062,7 +990,6 @@
   function reEntryUsesForDate(dateStr){ const day=loadSalesHistory()[dateStr]||{}; const passes=Array.isArray(day.reEntryPasses)?day.reEntryPasses:[]; return passes.reduce((sum,p)=>sum+Number(p.count||0),0); }
   function summaryForDate(dateStr){ const totals=cockpitTotals(dateStr); const reUsed=reEntryUsesForDate(dateStr); const reEntryBuys=reEntryPurchasesForDate(dateStr); const totalInslapp=(dateStr===todayStr())?admittedToday():(Number(totals.total||0)+Number(reUsed||0)); return {totalInslapp,reEntryInslapp:Number(reUsed||0),reEntryBuys:Number(reEntryBuys||0),buys:Number(totals.receipts||0),adult:Number(totals.adult||0),child:Number(totals.child||0),intakeAdult:Number(totals.intakeAdult||0),intakeChild:Number(totals.intakeChild||0),intakeReEntry:Number(totals.intakeReEntry||0),intakeOther:Number(totals.intakeOther||0),intakeTotal:Number(totals.intake||0)}; }
   function reEntryPurchasesForDate(dateStr){ const day=loadSalesHistory()[dateStr]||{}; const passes=Array.isArray(day.reEntryPasses)?day.reEntryPasses:[]; return passes.length; }
-  function reEntryAdmittedForDate(dateStr){ if(dateStr===todayStr()) return reEntryAdmittedToday(); return reEntryUsesForDate(dateStr); }
 
   function buildDayExportText(dateStr){ const s=summaryForDate(dateStr); let guestsPerHour=(dateStr===todayStr())?guestBucketsByHour():guestBucketsByHourFromAdmissionsHistory(dateStr); const hasAnyAdmission=guestsPerHour.some(v=>Number(v||0)>0); if(!hasAnyAdmission) guestsPerHour=guestsByHourFromSales(dateStr); const intakePerHour=intakeBucketsByHour(dateStr); const lines=[]; lines.push(`Spökhotellet Korpen`);lines.push(`${dateStr}`);lines.push(``);lines.push(`Gäster: ${s.totalInslapp}`);lines.push(`|| ${s.adult} Vuxna || ${s.child} Barn || ${s.reEntryInslapp} Re-entry ||`);lines.push(``);lines.push(`Köp: ${s.buys}`);lines.push(`Re-entry köp: ${s.reEntryBuys}`);if(isAdmin){ lines.push(`Intäkt vuxna: ${s.intakeAdult} kr`);lines.push(`Intäkt barn: ${s.intakeChild} kr`);lines.push(`Intäkt re-entry: ${s.intakeReEntry} kr`);lines.push(`Intäkt övrigt: ${s.intakeOther} kr`);lines.push(`INTÄKT TOTAL: ${s.intakeTotal} kr`); const costsForDay=getCostsForDate(dateStr); const netForDay=Number(s.intakeTotal||0)-Number(costsForDay||0); lines.push(`Utgifter: ${costsForDay} kr`);lines.push(`Resultat: ${netForDay} kr`);}lines.push(``);lines.push(`Gäster/timme (från insläpp${hasAnyAdmission?'':',fallback köp'})`);lines.push(formatBarsLineTrimZeros(guestsPerHour,'')); if(isAdmin){ lines.push(``);lines.push(`Intäkt/timme`);lines.push(formatBarsLineTrimZeros(intakePerHour,' kr')); } return lines.join('\n'); }
   async function copyTextToClipboard(text){ try{await navigator.clipboard.writeText(text);notify('Export kopierad till urklipp!');return true;}catch(e){uiCopyDialog('Kopiera exporttexten (Ctrl+C):',text);return false;} }
@@ -1144,7 +1071,6 @@
     showDaySummaryModal(dateStr); renderStats(); renderCockpit();
   }
 
-  function upsert(parent,id,html){ let el=document.getElementById(id); if(!el){el=document.createElement('div');el.id=id;parent.appendChild(el);} el.innerHTML=html; }
   function cockpitTotals(dateStr){ const hist=loadSalesHistory(); const d=hist[dateStr]||{}; const adult=d.adult||0,child=d.child||0,total=adult+child,intake=d.income||0,receipts=d.count||0; let intakeAdult=0,intakeChild=0,intakeReEntry=0,intakeOther=0; const entries=Array.isArray(d.entries)?d.entries:[]; entries.forEach(e=>{const b=e&&e.breakdown;if(b){intakeAdult+=Number(b.adult||0);intakeChild+=Number(b.child||0);intakeReEntry+=Number(b.reEntry||0);intakeOther+=Number(b.other||0);}}); return {adult,child,total,intake,receipts,intakeAdult,intakeChild,intakeReEntry,intakeOther}; }
   function paymentTotalsForDate(dateStr){ const hist=loadSalesHistory(); const d=hist[dateStr]||{}; const entries=Array.isArray(d.entries)?d.entries:[]; const tots={}; entries.forEach(e=>{ const p=e.payType||'—'; tots[p]=(tots[p]||0)+Number(e.sum||0); }); return tots; }
   function parseHourFromTimeStr(t){ if(typeof t!=='string') return 0; const m=t.match(/(\d{1,2}):(\d{2})/); if(!m) return 0; let h=parseInt(m[1],10); if(/pm/i.test(t)&&h<12) h+=12; if(/am/i.test(t)&&h===12) h=0; return h%24; }
@@ -1152,10 +1078,6 @@
   function intakeBucketsByHour(dateStr){ const out=Array.from({length:24},()=>0); const day=loadSalesHistory()[dateStr]||{}; const entries=Array.isArray(day.entries)?day.entries:[]; entries.forEach(e=>{const h=parseHourFromTimeStr(e.time);out[h]+=Number(e.sum||0);}); return out; }
   function guestBucketsByHour(){ const out=Array.from({length:24},()=>0); const a=loadAdmissions(); (a.entries||[]).forEach(e=>{const h=new Date(e.ts).getHours();out[h]+=Number(e.n||0);}); return out; }
 
-  function svgBars24(dataArr,maxVal,height=80,opts={}){ const pad=4,wPer=18,gap=6,yAx=32;const id=opts.id||('chart_'+Math.random().toString(36).slice(2,9));const unit=opts.unit||'';const barAreaW=dataArr.length*(wPer+gap)+pad*2-gap;const width=yAx+barAreaW+yAx;const h=height+pad*2+12;const scale=maxVal>0?height/maxVal:0;const fmt=v=>v>=1000?Math.round(v/100)/10+'k':String(v);let bars='';dataArr.forEach((v,i)=>{const barH=Math.round(v*scale);const x=yAx+pad+i*(wPer+gap);const y=pad+(height-barH);const barHour=(opts.startHour||0)+i;const h0=String(barHour%24).padStart(2,'0');const h1=String((barHour+1)%24).padStart(2,'0');const tooltip=`${h0}:00–${h1}:00: ${v}${unit?' '+unit:''}`;bars+=`<rect x="${x}" y="${y}" width="${wPer}" height="${barH}" rx="2" ry="2" onclick="cockpitBarClick(${jsArg(id)},${Number(barHour)},${Number(v)||0},${jsArg(unit)})" style="cursor:pointer" fill="currentColor" fill-opacity="0.85"><title>${tooltip}</title></rect>`;});let labels='';const startHour=opts.startHour||0;for(let i=0;i<dataArr.length;i++){const hour=(startHour+i)%24;const x=yAx+pad+i*(wPer+gap)+Math.floor(wPer/2);labels+=`<text x="${x}" y="${h-2}" font-size="10" text-anchor="middle" fill="currentColor" fill-opacity="0.75">${String(hour).padStart(2,'0')}</text>`;}const midVal=Math.round(maxVal/2);const rightX=yAx+barAreaW+3;const yAxisL=`<text x="${yAx-3}" y="${pad+6}" font-size="9" text-anchor="end" fill="currentColor" fill-opacity="0.55">${fmt(maxVal)}</text><text x="${yAx-3}" y="${pad+Math.round(height/2)+3}" font-size="9" text-anchor="end" fill="currentColor" fill-opacity="0.4">${fmt(midVal)}</text><text x="${yAx-3}" y="${pad+height}" font-size="9" text-anchor="end" fill="currentColor" fill-opacity="0.35">0</text>`;const yAxisR=`<text x="${rightX}" y="${pad+6}" font-size="9" text-anchor="start" fill="currentColor" fill-opacity="0.55">${fmt(maxVal)}</text><text x="${rightX}" y="${pad+Math.round(height/2)+3}" font-size="9" text-anchor="start" fill="currentColor" fill-opacity="0.4">${fmt(midVal)}</text><text x="${rightX}" y="${pad+height}" font-size="9" text-anchor="start" fill="currentColor" fill-opacity="0.35">0</text>`;const grid=`<line x1="${yAx}" y1="${pad}" x2="${yAx+barAreaW}" y2="${pad}" stroke="currentColor" stroke-opacity="0.07" stroke-width="1"/><line x1="${yAx}" y1="${pad+Math.round(height/2)}" x2="${yAx+barAreaW}" y2="${pad+Math.round(height/2)}" stroke="currentColor" stroke-opacity="0.05" stroke-width="1"/>`;return `<svg id="${id}" width="${width}" height="${h}" viewBox="0 0 ${width} ${h}" style="display:block;margin:0 auto;">${grid}${bars}${labels}${yAxisL}${yAxisR}</svg>`; }
-  function cockpitBarClick(chartId,hour,value,unit){ const info=document.getElementById(chartId+'-info'); if(!info) return; const start=String(hour).padStart(2,'0')+':00';const end=String((hour+1)%24).padStart(2,'0')+':00'; info.textContent=`${start}–${end}: ${value} ${unit}`.trim(); info.classList.remove('muted'); }
-
-  function saveStatsEdit(date){ if(!isAdmin||!date) return; const adult=Math.max(0,Number(document.getElementById('editAdult-'+date)?.value||0)); const child=Math.max(0,Number(document.getElementById('editChild-'+date)?.value||0)); const income=Math.max(0,Number(document.getElementById('editIncome-'+date)?.value||0)); const hours=(document.getElementById('editHours-'+date)?.value||'').trim(); const costs=Math.max(0,Number(document.getElementById('editCosts-'+date)?.value||0)); const hist=loadSalesHistory(); if(!hist[date]) hist[date]={adult:0,child:0,income:0,count:0,entries:[],reEntryPasses:[],admissionsEntries:[]}; hist[date].adult=adult; hist[date].child=child; hist[date].income=income; if(hours) hist[date].hours=hours; hist[date].costs=costs; hist[date]._editedAt=Date.now(); hist[date]._clientTs=Date.now(); saveSalesHistory(hist); _statsDirty=true; renderStats(); renderCockpit(); }
   function toggleAddDayPanel(){ const p=document.getElementById('addDayPanel'); if(p) p.style.display=p.style.display==='none'?'block':'none'; }
   function saveNewDay(){ if(!isAdmin) return; const date=(document.getElementById('addDayDate')?.value||'').trim(); if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)){notify('Ange ett giltigt datum (ÅÅÅÅ-MM-DD).');return;} const adult=Math.max(0,Number(document.getElementById('addDayAdult')?.value||0)); const child=Math.max(0,Number(document.getElementById('addDayChild')?.value||0)); const income=Math.max(0,Number(document.getElementById('addDayIncome')?.value||0)); const hours=(document.getElementById('addDayHours')?.value||'').trim(); const costs=Math.max(0,Number(document.getElementById('addDayCosts')?.value||0)); const hist=loadSalesHistory(); hist[date]={adult,child,income,count:0,entries:[],reEntryPasses:[],admissionsEntries:[],_clientTs:Date.now()}; if(hours) hist[date].hours=hours; if(costs) hist[date].costs=costs; saveSalesHistory(hist); _statsDirty=true; const p=document.getElementById('addDayPanel'); if(p) p.style.display='none'; renderStats(); renderCockpit(); }
 
@@ -1372,7 +1294,6 @@
 
     const wHoursLabel=wHoursEl?.previousElementSibling;
     if(wHoursLabel) wHoursLabel.textContent=(guestIsClosed||isKvällen)?'Idag':'Öppet idag';
-
 
     const ln=document.getElementById('logoutName');if(ln) ln.textContent=loggedInUser||'Namn';
     const lo=document.getElementById('logoutBtn');const li=document.getElementById('loginBtn');
@@ -1852,7 +1773,6 @@
     if(_lastProfileWelcomeFor!==name){setRandomWelcome(name);_lastProfileWelcomeFor=name;}
     const hours=(userData[name].hours||'').trim();
     const task=(userData[name].task||'').trim();
-    const venueOpen=openingHours&&openingHours!=='Stängt';
     const isLedig=!hours;
     document.getElementById('todayWorkSection').style.display=isLedig?'none':'';
     if(isLedig){
@@ -1904,15 +1824,9 @@
   function loadTaskDescriptions(){ const d=dbGet(TASK_DESCRIPTIONS_KEY,null); return (d&&typeof d==='object')?d:{}; }
   function saveTaskDescriptions(d){ dbSet(TASK_DESCRIPTIONS_KEY,d||{}).catch(()=>{}); }
 
-
-
-  function fillTaskSelect(current){ const sel=document.getElementById('setTaskSelect');if(!sel) return;const tasks=loadTaskCatalog();sel.innerHTML=['— välj —',...tasks].map(t=>{const val=t==='— välj —'?'':t;const selected=(val&&val===current)?'selected':'';return `<option value="${escapeHtml(val)}" ${selected}>${escapeHtml(t)}</option>`;}).join(''); }
-
-
   function setWelcomeBg(dataUrl){ const v=dataUrl?`url("${dataUrl}")`:'none';document.documentElement.style.setProperty('--welcome-bg-url',v);const prev=document.getElementById('welcomeBgPreview');if(prev){if(dataUrl){prev.src=dataUrl;prev.style.display='block';}else{prev.removeAttribute('src');prev.style.display='none';}} }
   function loadWelcomeBg(){ try{setWelcomeBg(localStorage.getItem(WELCOME_BG_KEY));}catch(_e){} }
   function setWelcomeLogo(dataUrl){ const img=document.getElementById('welcomeLogo');const wrap=document.getElementById('welcomeLogoWrap');const prev=document.getElementById('welcomeLogoPreview');if(dataUrl){if(img){img.src=dataUrl;img.style.display='block';}if(wrap) wrap.style.display='flex';if(prev){prev.src=dataUrl;prev.style.display='block';}}else{if(img){img.removeAttribute('src');img.style.display='none';}if(wrap) wrap.style.display='none';if(prev){prev.removeAttribute('src');prev.style.display='none';}} }
-  function loadWelcomeLogo(){ try{setWelcomeLogo(localStorage.getItem(WELCOME_LOGO_KEY));}catch(_e){} }
   function _heroFadeSet(el, text){
     if(!el) return;
     if(el.textContent===text) return;
@@ -1942,19 +1856,6 @@
     [['.js-social-ig',igUrl],['.js-social-fb',fbUrl]].forEach(([sel,url])=>document.querySelectorAll(sel).forEach(a=>{ if(url) a.href=url; else a.removeAttribute('href'); }));
   }
   function loadSocialLinks(){ setSocialLinks(dbGet(SOCIAL_IG_KEY,''), dbGet(SOCIAL_FB_KEY,'')); }
-
-  function syncWelcomeEditor(){
-    const nameInp=document.getElementById('welcomeHotelNameInput'); if(nameInp) nameInp.value=dbGet(WELCOME_HOTEL_NAME_KEY,'');
-    const headInp=document.getElementById('welcomeHeadlineInput');  if(headInp) headInp.value=dbGet(WELCOME_HEADLINE_KEY,'');
-    const tagInp=document.getElementById('welcomeTaglineInput');    if(tagInp)  tagInp.value=dbGet(WELCOME_TAGLINE_KEY,'');
-    const inp=document.getElementById('welcomeTextInput');if(inp) inp.value=dbGet(WELCOME_TEXT_KEY,'');
-    loadWelcomeBg();loadWelcomeLogo();loadWelcomeText();
-    const faqInp=document.getElementById('welcomeFaqInput');if(faqInp) faqInp.value=dbGet(WELCOME_FAQ_KEY,'');
-    loadWelcomeFAQ();
-    const igInp=document.getElementById('socialIgInput');if(igInp) igInp.value=dbGet(SOCIAL_IG_KEY,'');
-    const fbInp=document.getElementById('socialFbInput');if(fbInp) fbInp.value=dbGet(SOCIAL_FB_KEY,'');
-    loadSocialLinks();
-  }
 
   function bindWelcomeControls(){
     document.getElementById('saveWelcomeTextBtn')?.addEventListener('click',()=>{const v=(document.getElementById('welcomeTextInput')?.value||'');dbSet(WELCOME_TEXT_KEY,v).catch(()=>{});setWelcomeText(v);notify('Sparat.');});
@@ -2041,49 +1942,7 @@
     const kontantEl=document.getElementById('kontantModal');if(kontantEl&&kontantEl.style.display==='flex'){if(e.key==='Enter'){e.preventDefault();handleKontantYes();return;}if(e.key==='Escape'){e.preventDefault();handleKontantNo();return;}return;}
   });
 
-  /* ============================== EMBER PARTICLES ============================== */
-  function initEmbers(){
-    const canvas = document.getElementById('emberCanvas');
-    if(!canvas) return;
-    const ctx = canvas.getContext('2d');
-    function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
-    resize();
-    window.addEventListener('resize', resize);
-    const PARTICLE_COUNT = 38;
-    const particles = [];
-    function randomEmber(){ return { x:Math.random()*canvas.width, y:canvas.height+Math.random()*60, size:Math.random()*1.8+0.4, speedY:-(Math.random()*0.55+0.15), speedX:(Math.random()-0.5)*0.35, drift:(Math.random()-0.5)*0.008, opacity:Math.random()*0.55+0.15, hue:Math.random()<0.6?(Math.random()*20+12):(Math.random()<0.5?0:40), sat:Math.random()<0.85?(70+Math.random()*30):10, life:0, maxLife:Math.random()*300+200, wobble:Math.random()*Math.PI*2, wobbleSpeed:(Math.random()-0.5)*0.03, }; }
-    for(let i=0;i<PARTICLE_COUNT;i++){ const p=randomEmber(); p.y=Math.random()*canvas.height; p.life=Math.random()*p.maxLife; particles.push(p); }
-    let running = true;
-    function frame(){
-      if(!running) return;
-      ctx.clearRect(0,0,canvas.width,canvas.height);
-      for(const p of particles){
-        p.life++; p.wobble+=p.wobbleSpeed; p.speedX+=p.drift; p.speedX=Math.max(-0.5,Math.min(0.5,p.speedX)); p.x+=p.speedX+Math.sin(p.wobble)*0.18; p.y+=p.speedY;
-        const progress=p.life/p.maxLife;
-        let alpha;
-        if(progress<0.12) alpha=(progress/0.12)*p.opacity;
-        else if(progress>0.75) alpha=((1-progress)/0.25)*p.opacity;
-        else alpha=p.opacity;
-        ctx.beginPath();
-        const grad=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*2.2);
-        grad.addColorStop(0,`hsla(${p.hue},${p.sat}%,80%,${alpha})`);
-        grad.addColorStop(0.5,`hsla(${p.hue},${p.sat}%,55%,${alpha*0.6})`);
-        grad.addColorStop(1,`hsla(${p.hue},${p.sat}%,40%,0)`);
-        ctx.fillStyle=grad; ctx.arc(p.x,p.y,p.size*2.2,0,Math.PI*2); ctx.fill();
-        if(p.life>=p.maxLife||p.y<-20){ Object.assign(p,randomEmber()); }
-      }
-      requestAnimationFrame(frame);
-    }
-    frame();
-    // Pause when welcome is hidden
-    const obs=new MutationObserver(()=>{ const wm=document.getElementById('welcomeMessage'); const show=wm&&wm.style.display!=='none'; if(show&&!running){running=true;frame();} else if(!show){running=false;} });
-    const wm=document.getElementById('welcomeMessage');
-    if(wm) obs.observe(wm,{attributes:true,attributeFilter:['style']});
-  }
-
   /* ============================== GÄSTSIDAN ============================== */
-  // Flikarna är ersatta av en scrollbar sida – behålls som no-op för bakåtkompatibilitet
-  function showWelcomeTab(name){ if(name&&name!=='info') document.getElementById(name)?.scrollIntoView({behavior:'smooth'}); }
 
   function initGuestPage(){
     const nav=document.getElementById('ghNav'); if(!nav||nav._bound) return; nav._bound=true;
@@ -2151,7 +2010,6 @@
     const entries=loadOpenDates().map(e=>typeof e==='string'?{date:e,hours:''}:e).filter(e=>e.date>today).sort((a,b)=>a.date.localeCompare(b.date));
     if(tab) tab.style.display=entries.length?'':'none'; const sec=document.getElementById('oppettider'); if(sec) sec.style.display=entries.length?'':'none';
     if(!entries.length){ el.innerHTML='<p class="gh-empty">Kommande öppetdagar annonseras här, på Facebook och på Instagram.</p>'; return; }
-    const currentYear=new Date().getFullYear();
     const groups={};
     entries.forEach(e=>{ const d=new Date(e.date+'T00:00:00'); const key=d.getFullYear()+'-'+d.getMonth(); if(!groups[key]) groups[key]={label:MONTHS[d.getMonth()]+' '+d.getFullYear(),items:[]}; groups[key].items.push({...e,d}); });
     const html=Object.values(groups).map(g=>`<div class="ws-dates-month"><div class="ws-dates-month-label">${g.label}</div><div class="ds-prices">${g.items.map((e,i)=>`<div class="ds-price-row" style="animation-delay:${i*0.07}s"><span class="ds-price-name">${DAYS[e.d.getDay()]} ${e.d.getDate()} ${MONTHS[e.d.getMonth()].toLowerCase()}</span><span class="ds-price-dots"></span><span class="ds-price-val">${escapeHtml(e.hours||'–')}</span></div>`).join('')}</div></div>`).join('');
@@ -2246,7 +2104,6 @@
       }
       setTimeout(tickClock,1000);
     })();
-
 
     const _offlineBanner = document.getElementById('offlineBanner');
     function _setOffline(on){ if(_offlineBanner) _offlineBanner.classList.toggle('visible', on); }
@@ -2381,33 +2238,6 @@
     }catch(_e){}
   }
 
-  async function loadDisplayStatus(){
-    const sec=document.getElementById('displaySection');
-    const statusEl=document.getElementById('displayStatusText');
-    const btnsEl=document.getElementById('displayBtns');
-    if(!sec||!statusEl||!btnsEl) return;
-    if(!currentHasAccess){ sec.style.display='none'; return; }
-    sec.style.display='block';
-    statusEl.textContent='Kollar status...';
-    btnsEl.innerHTML='';
-    try{
-      const owner=await apiGet(CUSTOMER_DISPLAY_OWNER_KEY);
-      if(!owner){
-        statusEl.textContent='Ingen kundskärm kopplad.';
-        btnsEl.innerHTML='<button class="btn btn-green" onclick="connectDisplay()">Koppla kundskärm</button>';
-        _displayActive=false;
-      } else if(owner===loggedInUser){
-        statusEl.textContent='Kundskärmen är kopplad till din kassa.';
-        btnsEl.innerHTML='<button class="btn btn-danger" onclick="disconnectDisplay()">Koppla från</button>';
-        _displayActive=true;
-      } else {
-        statusEl.textContent=`Kopplad av ${owner}.`;
-        btnsEl.innerHTML=`<button class="btn" disabled>Koppla kundskärm</button>`;
-        _displayActive=false;
-      }
-    }catch(_e){ statusEl.textContent='Kunde inte hämta status.'; }
-  }
-
   async function connectDisplay(){
     const statusEl=document.getElementById('displayStatusText');
     const btnsEl=document.getElementById('displayBtns');
@@ -2437,29 +2267,6 @@
       _displayActive=false;
       updateDisplayBtn();
     }catch(_e){}
-  }
-
-  function startPosMode(){
-    // Sätt en virtuell kassörsidentitet
-    loggedInUser='Kassan'; loggedInKey=''; isAdmin=false; currentHasAccess=true; currentHasInslepp=false;
-    // Dölj allt utom kassan
-    ['hoursMenu','queueMenu','adminSettings','profileContainer','statsContainer','welcomeMessage'].forEach(id=>{
-      const el=document.getElementById(id); if(el) el.style.display='none';
-    });
-    const tb=document.querySelector('.topbar'); if(tb) tb.style.display='none';
-    const ec=document.getElementById('emberCanvas'); if(ec) ec.style.display='none';
-    document.getElementById('kassaContainer').style.display='block';
-    document.getElementById('kassaContainer').classList.remove('kassa-blocked');
-    document.body.classList.add('kassa-on'); requestAnimationFrame(kassaFit);
-    renderProductButtons();
-    document.getElementById('closedMessage').style.display='none';
-    document.querySelector('.products').style.display='flex';
-    document.querySelector('.cart-table').style.display='table';
-    document.getElementById('checkout').style.display='block';
-    document.getElementById('discountBtn').style.display='block';
-    document.getElementById('total').style.display='block';
-    renderCart();
-    syncDisplayOwnership();
   }
 
   // Kundskärmen visar det kassan skickar i customerDisplayCartV1. preview: i Hanteras förhandsvisning kommer läget och

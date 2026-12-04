@@ -33,8 +33,8 @@ body.tk-in #personalContent, body.tk-in #reviewsContent, body.tk-in #lonContent 
 body.tk-in #profileContainer, body.tk-in #statsContainer, body.tk-in #adminSettings { max-width: 1180px !important; }
 
 /* ---------- Kort ---------- */
-body.tk-in :is(.rx-card, .rx-me-tonight, .staff-msg-section-wrap, .rx-practice-box, #cartFooter, .profile-block, .sx-card, .eko-card,
-  .lon-card, .sk-card, .bk-card, .kp-card, .ds-card, .ui-dialog, .adm-card, .rx-paper, .review-card, .cockpit-card) {
+body.tk-in :is(.rx-card, .rx-me-tonight, .staff-msg-section-wrap, .rx-practice-box, #cartFooter, .profile-block, .sx-card,
+  .bk-card, .ui-dialog, .rx-paper) {
   background: var(--tk-surface) !important; border: 1px solid var(--tk-line) !important; border-radius: var(--tk-r) !important;
   box-shadow: none !important; background-image: none !important; color: #ECE6DA;
 }
@@ -61,10 +61,10 @@ body.tk-in :is(.btn, .ui-dialog-btn, #discountBtn, .kassa-tabs button) {
 }
 body.tk-in :is(.btn, .ui-dialog-btn, #discountBtn):hover { border-color: #ECE6DA !important; background: rgba(236,230,218,.06) !important; }
 /* Primär: ljuset */
-body.tk-in :is(.btn-green, .btn.btn-green, #checkout, .ui-dialog-btn.is-primary, .btn-primary, .rx-me-go .btn) {
+body.tk-in :is(.btn-green, .btn.btn-green, #checkout, .ui-dialog-btn.is-primary, .rx-me-go .btn) {
   background: #E9A23B !important; border-color: #E9A23B !important; color: #16110A !important;
 }
-body.tk-in :is(.btn-green, #checkout, .ui-dialog-btn.is-primary, .btn-primary):hover:not(:disabled) { box-shadow: 0 0 36px rgba(233,162,59,.45) !important; background: #E9A23B !important; }
+body.tk-in :is(.btn-green, #checkout, .ui-dialog-btn.is-primary):hover:not(:disabled) { box-shadow: 0 0 36px rgba(233,162,59,.45) !important; background: #E9A23B !important; }
 body.tk-in #checkout { border-radius: 999px !important; text-transform: none !important; letter-spacing: .01em !important; font-family: var(--f-body) !important; font-weight: 700 !important; font-size: 18px !important; }
 body.tk-in :is(.btn-green, #checkout):disabled { background: rgba(236,230,218,.08) !important; border-color: var(--tk-line) !important; color: #A8A196 !important; box-shadow: none !important; }
 /* Farlig handling: tunn röd kontur, aldrig en stor röd yta */
@@ -112,10 +112,10 @@ body.tk-in .field-header :is(h1, h2, h3, .field-title) { font-family: var(--f-di
 body.tk-in .ms-me-h, body.tk-in .rx-card h4 { color: #9DB3C8 !important; letter-spacing: .18em !important; font-family: var(--f-body) !important; }
 
 /* Alla övriga knappar, flikar och segment: inga skyltversaler */
-body.tk-in :is(#adminSettings, #statsContainer, #profileContainer, #kassaContainer, .modal-overlay, [class^="fv-"]) :is(button, [role=tab], .seg, .tab):not(.products button) {
+body.tk-in :is(#adminSettings, #statsContainer, #profileContainer, #kassaContainer, .modal-overlay, [class^="fv-"]) :is(button, [role=tab], .tab):not(.products button) {
   text-transform: none !important; letter-spacing: .01em !important; font-family: var(--f-body) !important;
 }
-body.tk-in :is([role=tab][aria-selected=true], .seg.is-on, .is-active[role=tab]) { color: #ECE6DA !important; border-color: #E9A23B !important; }
+body.tk-in :is([role=tab][aria-selected=true], .is-active[role=tab]) { color: #ECE6DA !important; border-color: #E9A23B !important; }
 
 /* ---------- Dialoger ---------- */
 body.tk-in .modal-overlay { background: rgba(5,6,8,.78) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
