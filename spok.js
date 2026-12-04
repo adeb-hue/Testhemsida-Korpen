@@ -14,7 +14,7 @@ window.KORPEN_SPOK = {
   regel: true,     // Ordningsregeln: § 4 skriver om sig själv i en sekund
   kvar: true,      // Är ni kvar? Efter en stund utan rörelse dämpas fönsterljuset och hotellet frågar
   fotsteg: true,   // Fotsteg i dammet: spår går över sidfoten och bleknar
-  mal: true       // En mal fladdrar ibland in, sätter sig på en rubrik en stund och flyger vidare
+  mal: false      // En mal fladdrar ibland in, sätter sig på en rubrik en stund och flyger vidare
 };
 
 (function spok() {
