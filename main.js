@@ -660,7 +660,7 @@ if (!hasGsap) {
     if (!motion) {
       // Reducerad rörelse: enkla toningar, inga scrubs
       gsap.utils.toArray('.rule-list li, blockquote, .bars li, .reg-stats > div, .weekend').forEach(el =>
-        gsap.from(el, { autoAlpha: 0, duration: .6, scrollTrigger: { trigger: el, start: 'top 90%' } }));
+        gsap.from(el, { opacity: 0, duration: .6, scrollTrigger: { trigger: el, start: 'top 90%' } }));
       if (A) A.reveal();
       return;
     }
@@ -679,8 +679,8 @@ if (!hasGsap) {
       });
     });
     if (desk) {
-      gsap.from('.hero-fade', { autoAlpha: 0, y: 24, duration: 1.2, ease: 'power3.out', stagger: .12, delay: .7, clearProps: 'transform' });
-      gsap.from('.nav', { autoAlpha: 0, y: -16, duration: 1, ease: 'power3.out', delay: 1.1 });
+      gsap.from('.hero-fade', { opacity: 0, y: 24, duration: 1.2, ease: 'power3.out', stagger: .12, delay: .7, clearProps: 'transform' });
+      gsap.from('.nav', { opacity: 0, y: -16, duration: 1, ease: 'power3.out', delay: 1.1 });
     }
 
 
@@ -705,18 +705,33 @@ if (!hasGsap) {
 
     /* ---- Citatremsan glider i jämn takt och påverkas inte av scrollen ---- */
     const track = document.querySelector('.marquee-track');
+    const remsaLyss = new AbortController(); // tas bort om rörelsen stängs av medan sidan är öppen
     if (track) {
       // En andra uppsättning gör loopen sömlös. Den är bara för ögat och döljs för skärmläsare,
       // så att varje citat läses upp en gång.
       [...track.children].forEach(p => { const kopia = p.cloneNode(true); kopia.setAttribute('aria-hidden', 'true'); track.append(kopia); });
-      gsap.to(track, { xPercent: -50, duration: 60, ease: 'none', repeat: -1 });
+      const remsa = gsap.to(track, { xPercent: -50, duration: 60, ease: 'none', repeat: -1 });
+      // Rörelse som pågår längre än fem sekunder ska gå att stoppa (WCAG 2.2.2). Med musen står remsan
+      // också still medan man läser i den.
+      const paus = document.querySelector('.marquee-paus');
+      let stoppad = false;
+      if (paus) {
+        paus.hidden = false;
+        paus.addEventListener('click', () => {
+          stoppad = !stoppad;
+          paus.setAttribute('aria-pressed', String(stoppad));
+          stoppad ? remsa.pause() : remsa.play();
+        }, { signal: remsaLyss.signal });
+      }
+      track.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') remsa.pause(); }, { signal: remsaLyss.signal });
+      track.addEventListener('pointerleave', () => { if (!stoppad) remsa.play(); }, { signal: remsaLyss.signal });
     }
 
     /* Rubrikerna står stilla: de glider inte in och tonas inte, så att de aldrig hoppar eller försvinner */
 
     /* ---- Arkivet glider in ---- */
-    gsap.from('.arkiv-tabs button', { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.arkiv', start: 'top 80%' } });
-    gsap.from('.arkiv-body', { autoAlpha: 0, y: 40, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.arkiv', start: 'top 80%' } });
+    gsap.from('.arkiv-tabs button', { opacity: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.arkiv', start: 'top 80%' } });
+    gsap.from('.arkiv-body', { opacity: 0, y: 40, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.arkiv', start: 'top 80%' } });
 
     /* ---- Gästboken: betygsstaplar ritas, siffror räknas ---- */
     const bars = gsap.timeline({ scrollTrigger: { trigger: '.chart', start: 'top 80%' } });
@@ -742,33 +757,33 @@ if (!hasGsap) {
       });
       ScrollTrigger.create({ trigger: '.press', start: 'top 92%', end: 'bottom top', onToggle: self => self.isActive ? svep.play() : svep.pause() });
     }
-    gsap.from('.urklipp', { autoAlpha: 0, y: 40, rotate: -7, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '.urklipp', start: 'top 88%' } });
-    gsap.from('.press-logos li, .press-label', { autoAlpha: 0, y: 16, duration: 1, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.press', start: 'top 92%' } });
-    gsap.from('.reg-stats > div', { autoAlpha: 0, y: 30, duration: 1.2, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.reg-stats', start: 'top 88%' } });
+    gsap.from('.urklipp', { opacity: 0, y: 40, rotate: -7, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '.urklipp', start: 'top 88%' } });
+    gsap.from('.press-logos li, .press-label', { opacity: 0, y: 16, duration: 1, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.press', start: 'top 92%' } });
+    gsap.from('.reg-stats > div', { opacity: 0, y: 30, duration: 1.2, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.reg-stats', start: 'top 88%' } });
     document.querySelectorAll('.count').forEach(el => {
       const o = { v: 0 }, to = +el.dataset.to;
       gsap.to(o, { v: to, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%' }, onUpdate: () => { el.textContent = 'int' in el.dataset ? Math.round(o.v).toLocaleString('sv-SE') : o.v.toFixed(1).replace('.', ','); } });
     });
-    gsap.from('.weekend', { autoAlpha: 0, y: 50, duration: 1.2, ease: 'expo.out', stagger: .15, scrollTrigger: { trigger: '.weekends', start: 'top 82%' } });
+    gsap.from('.weekend', { opacity: 0, y: 50, duration: 1.2, ease: 'expo.out', stagger: .15, scrollTrigger: { trigger: '.weekends', start: 'top 82%' } });
 
     /* ---- Stämningsbilder: långsam parallax ---- */
     gsap.utils.toArray('.mood-img, .mood-bg').forEach(el => gsap.fromTo(el, { yPercent: -8, scale: 1.08 }, { yPercent: 8, scale: 1, ease: 'none', scrollTrigger: { trigger: el.parentElement, scrub: true } }));
     gsap.fromTo('.desk', { scale: 1.12 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '.archive', scrub: true } });
 
     /* ---- Byggaren: siffran ritas fram ---- */
-    gsap.from('.builder-num span', { autoAlpha: 0, scale: .85, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: '.builder', start: 'top 70%' } });
-    gsap.from('.inline-quote', { autoAlpha: 0, x: -30, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.inline-quote', start: 'top 88%' } });
+    gsap.from('.builder-num span', { opacity: 0, scale: .85, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: '.builder', start: 'top 70%' } });
+    gsap.from('.inline-quote', { opacity: 0, x: -30, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.inline-quote', start: 'top 88%' } });
 
     /* ---- Hitta hit: vykortet lägger sig på bordet ---- */
-    gsap.from('.postcard', { autoAlpha: 0, y: 80, rotation: 8, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.find', start: 'top 75%' } });
-    gsap.from('.find-lede, .find-cta, .find .source', { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.find-lede', start: 'top 85%' } });
-    gsap.from('.follow-inner > *', { autoAlpha: 0, y: 30, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: '.follow', start: 'top 80%' } });
+    gsap.from('.postcard', { opacity: 0, y: 80, rotation: 8, duration: 1.6, ease: 'expo.out', scrollTrigger: { trigger: '.find', start: 'top 75%' } });
+    gsap.from('.find-lede, .find-cta, .find .source', { opacity: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.find-lede', start: 'top 85%' } });
+    gsap.from('.follow-inner > *', { opacity: 0, y: 30, duration: 1.1, ease: 'expo.out', stagger: .1, scrollTrigger: { trigger: '.follow', start: 'top 80%' } });
 
     /* ---- Regler, FAQ, boka ---- */
-    gsap.from('.rule-list li', { autoAlpha: 0, x: -30, duration: 1.1, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.rule-list', start: 'top 80%' } });
-    gsap.from('.signed', { autoAlpha: 0, duration: 1.2, delay: .6, scrollTrigger: { trigger: '.rule-list', start: 'top 80%' } });
-    gsap.from('details', { autoAlpha: 0, y: 24, duration: .9, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.faq', start: 'top 70%' } });
-    gsap.from('.book-card', { autoAlpha: 0, y: 50, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.book-card', start: 'top 92%' } });
+    gsap.from('.rule-list li', { opacity: 0, x: -30, duration: 1.1, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.rule-list', start: 'top 80%' } });
+    gsap.from('.signed', { opacity: 0, duration: 1.2, delay: .6, scrollTrigger: { trigger: '.rule-list', start: 'top 80%' } });
+    gsap.from('details', { opacity: 0, y: 24, duration: .9, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.faq', start: 'top 70%' } });
+    gsap.from('.book-card', { opacity: 0, y: 50, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '.book-card', start: 'top 92%' } });
 
     /* ---- Magnetiska knappar (bara mus) ---- */
     if (matchMedia('(hover: hover)').matches) document.querySelectorAll('.magnetic').forEach(btn => {
@@ -778,6 +793,18 @@ if (!hasGsap) {
       btn.addEventListener('pointerleave', () => { x(0); y(0); });
     });
 
+    return () => {
+      remsaLyss.abort();
+      const paus = document.querySelector('.marquee-paus');
+      if (paus) { paus.hidden = true; paus.setAttribute('aria-pressed', 'false'); }
+    };
+  });
+
+  /* Toningarna ändrar bara opaciteten, så att innehållet finns kvar för skärmläsare innan det har tonats in.
+     Hamnar tangentbordsfokus i något som ännu inte syns, visas det direkt. */
+  document.addEventListener('focusin', e => {
+    for (let el = e.target; el && el !== document.body; el = el.parentElement)
+      gsap.getTweensOf(el).forEach(t => { if (t.vars.opacity === 0 && t.progress() < 1) t.progress(1); });
   });
 
   document.fonts.ready.then(() => ScrollTrigger.refresh());

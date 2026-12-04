@@ -119,7 +119,14 @@ body::before {
 .stars { color: var(--accent); letter-spacing: .1em; font-size: .875rem; }
 
 /* Marquee */
-.marquee { border-block: 1px solid var(--line); overflow: hidden; padding-block: var(--s-4); }
+.marquee { position: relative; border-block: 1px solid var(--line); overflow: hidden; padding-block: var(--s-4); }
+/* Pausknappen ligger i remsans högra kant, med en mörk skugga som citaten glider in under */
+.marquee-paus { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--bg); color: var(--muted); cursor: pointer; box-shadow: -28px 0 24px 4px var(--bg); transition: color .2s, border-color .2s; }
+.marquee-paus[hidden] { display: none; }
+.marquee-paus:hover, .marquee-paus:focus-visible { color: var(--ink); border-color: var(--muted); }
+.marquee-paus svg { width: 14px; height: 14px; fill: currentColor; }
+.marquee-paus .ikon-spela, .marquee-paus[aria-pressed="true"] .ikon-paus { display: none; }
+.marquee-paus[aria-pressed="true"] .ikon-spela { display: block; }
 .marquee-track { display: flex; width: max-content; }
 .marquee-track p { margin: 0; padding-inline: var(--s-5); white-space: nowrap; max-width: none; font: italic 500 var(--t-2)/1.2 var(--f-display); }
 .marquee-track em { font: 400 .875rem var(--f-body); color: var(--muted); margin-left: 12px; font-style: normal; }

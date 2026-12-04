@@ -24,10 +24,12 @@
 <meta name="twitter:image" content="https://adeb-hue.github.io/Testhemsida-Korpen/bilder/og-korpen.jpg?v=2">
 <!-- Testkopian pekar på sin egen GitHub Pages-adress, så att delade länkar visar det nya förslaget. Byt till spokhotellet.github.io vid överföring. -->
 <link rel="canonical" href="https://adeb-hue.github.io/Testhemsida-Korpen/">
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=La+Belle+Aurore&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261204h">
+<link rel="stylesheet" href="styles.css?v=20261204i">
 <!-- Bakgrundsfotona längre ner (.lazy-bg) hämtas av main.js när de närmar sig. Utan JavaScript visas de direkt. -->
 <noscript><style>.lazy-bg { background-image: var(--img) !important; }</style></noscript>
 <script type="application/ld+json">
@@ -204,6 +206,11 @@
     <p>”Pulshöjare 😁” <em>sep 2026</em></p>
     <p>”En otroligt rolig och kul upplevelse, riktigt välgjort!” <em>sep 2026</em></p>
   </div>
+  <!-- Visas av main.js när remsan rör sig, så att den går att stoppa (WCAG 2.2.2) -->
+  <button class="marquee-paus" type="button" aria-label="Pausa citaten" aria-pressed="false" hidden>
+    <svg class="ikon-paus" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><rect x="2" y="1" width="3.5" height="12" rx="1"/><rect x="8.5" y="1" width="3.5" height="12" rx="1"/></svg>
+    <svg class="ikon-spela" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 1.2v11.6c0 .6.6.9 1.1.6l9-5.8a.7.7 0 0 0 0-1.2l-9-5.8C3.6.3 3 .6 3 1.2z"/></svg>
+  </button>
 </section>
 
 <!-- Besökarna: ett registerkort som rimmar med besökskortet i första vyn -->
@@ -482,8 +489,8 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js" integrity="sha384-e98MX/fxZrUXA/6T+aCptryLfHgR2FpEmWxDbbPloHT0Qg79dEXKdLJ/iwD2lzxs" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" integrity="sha384-z+kih++H4MusvnV4RVSUxpzFn/GVoeNl+dnM4RUkmy8lIBvvB4E1q9sINYhS9Bcj" crossorigin="anonymous"></script>
-<script src="besok.js?v=20261204h"></script>
-<script src="main.js?v=20261204h"></script>
-<script src="spok.js?v=20261204h"></script>
+<script src="besok.js?v=20261204i"></script>
+<script src="main.js?v=20261204i"></script>
+<script src="spok.js?v=20261204i"></script>
 </body>
 </html>
