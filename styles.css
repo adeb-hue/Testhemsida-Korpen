@@ -960,6 +960,8 @@ body { overflow-x: clip; }
 @media (max-width: 767px) { .urklipp { padding: 14px 18px 18px; margin-top: var(--s-3); } }
 
 /* ---------- Omskrivet i: en ficklampa sveper över tidningarnas namn ---------- */
+/* Ljuskäglan får aldrig gå utanför remsan, annars blir sidan bredare än skärmen och mobilen zoomar ut */
+.press { position: relative; overflow: hidden; overflow: clip; isolation: isolate; }
 .press-inner { position: relative; }
 .press-label { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); }
 .press-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgba(233,162,59,.6); animation: press-puls 2.4s var(--ease-out) infinite; }
