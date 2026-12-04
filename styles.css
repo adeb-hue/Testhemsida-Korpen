@@ -976,3 +976,8 @@ body { overflow-x: clip; }
 .urklipp-tidning { align-items: center; }
 .urklipp-logo { width: 44px; height: 44px; flex: none; color: #1A140C; }
 @media (max-width: 767px) { .urklipp-logo { width: 38px; height: 38px; } :root { --rub-mb: var(--s-2); } }
+
+/* Pressloggorna i egna färger på en ljus papperslapp, eftersom flera har svart text */
+.press-logos a { opacity: 1; background: #ECE6DA; padding: 6px 12px; border-radius: var(--r); color: #C60F13; }
+.press-logos a:hover, .press-logos a:focus-visible { opacity: 1; }
+.press-logos .plogo-word { color: #1A1A1A; }
