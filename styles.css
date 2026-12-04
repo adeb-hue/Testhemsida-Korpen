@@ -794,3 +794,82 @@ body { overflow-x: clip; }
 @keyframes mal-slag { from { transform: scaleX(1); } to { transform: scaleX(.15); } }
 @keyframes mal-vila { 0%, 70%, 100% { transform: scaleX(1); } 82% { transform: scaleX(.55); } }
 
+
+/* ================= Runda 9: kortare mobilsida ================= */
+/* Mobilen får mindre luft mellan sektionerna, fler bilder i svepbara rader och
+   sammanfattningar i stället för stycken. Desktop påverkas inte av blocket. */
+@media (max-width: 767px) {
+  :root { --s-8: 64px; }
+  .sec-head { margin-bottom: var(--s-4); }
+  .h2 { margin-bottom: var(--s-2); }
+  .eyebrow { margin-bottom: var(--s-1); }
+
+  /* Planera besöket: helgerna sida vid sida och fakta i två kolumner */
+  .weekends { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .weekend { padding: var(--s-4) 14px 14px; }
+  .weekend .badge { top: 14px; left: 14px; font-size: .6875rem; }
+  .wk-season { font-size: 1.6rem; margin: 6px 0 4px; }
+  .weekend h3 { font-size: 1.05rem; line-height: 1.2; margin-bottom: 6px; }
+  .weekend p:last-child { font-size: .875rem; line-height: 1.45; }
+  /* Sociala länkar finns i första vyn och längst ned */
+  .wk-follow, .book-wide .muted { display: none; }
+  .plan .book-wide { padding: var(--s-3) var(--s-2); gap: var(--s-3); }
+  .facts { grid-template-columns: 1fr 1fr; gap: 12px var(--s-2); }
+  .facts > div:first-child { grid-column: 1 / -1; }
+  .facts dd { font-size: .9375rem; line-height: 1.4; }
+  .book-actions .btn { width: 100%; }
+
+  /* Besökarna: tre nyckeltal i en rad */
+  .stat-row { grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: var(--s-4); }
+  .stat-num { font-size: 2rem; margin-bottom: 4px; }
+  .stat:last-child .stat-num { font-size: 1.35rem; line-height: 1.1; padding-top: .3em; }
+  .stat p:not(.stat-num) { font-size: .8125rem; line-height: 1.4; margin: 0; }
+  .visit-story { gap: var(--s-2); }
+  .press-quote p { font-size: 1.9rem; }
+
+  /* Hitta hit: mindre vykort */
+  .postcard { max-width: 260px; }
+  .route { margin: var(--s-3) 0; gap: var(--s-2); }
+  .find .source { display: none; }
+
+  /* Byggaren: stegen blir en svepbar rad med fotot först */
+  .builder .swipe-hint { margin: var(--s-4) auto var(--s-2); }
+  .bygge { display: flex; gap: var(--s-2); margin-top: 0; overflow-x: auto; scroll-snap-type: x mandatory;
+    width: auto; margin-inline: 0; padding: 12px var(--s-3) var(--s-3); scroll-padding-inline: var(--s-3);
+    scrollbar-width: none; overscroll-behavior-x: contain; }
+  .bygge::-webkit-scrollbar { display: none; }
+  .bygg-steg, .bygg-steg:nth-child(even) { flex: 0 0 80%; scroll-snap-align: start; gap: var(--s-3); justify-content: flex-start; }
+  .bygg-foton { width: 100%; min-height: 300px; display: flex; align-items: flex-start; justify-content: center; }
+  .bygg-foton:not(.bygg-par) .foto { max-width: 210px; }
+  .bygg-par { display: grid; padding-right: 8%; }
+  .foto { padding: 7px 7px 0; box-shadow: 0 16px 36px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.4); }
+  .foto figcaption { font-size: .95rem; padding: 7px 2px 9px; }
+  .bygg-nr { font-size: 1.4rem; margin-bottom: 4px; }
+  .bygg-text h3 { font-size: 1.4rem; }
+  .bygg-text p:last-child { font-size: .9375rem; }
+  .bygg-slut { margin-top: var(--s-4); padding-top: var(--s-4); gap: var(--s-3); }
+  .bygg-slut .inline-quote { flex-basis: 100%; }
+  .bygg-slut .btn { width: 100%; }
+
+  .mood-band { min-height: 52vh; }
+  .mood-text { padding-bottom: var(--s-5); }
+
+  /* Historien: året står redan i fliken */
+  .arkiv-year { display: none; }
+  .arkiv-nav { margin-top: var(--s-3); }
+
+  /* Ordningsreglerna tätare */
+  .rule-list li { padding: 12px 0; }
+  .signed { margin-top: var(--s-2); }
+
+  .gb-head { margin-bottom: var(--s-4); gap: var(--s-3); }
+  .bars { gap: 12px; }
+  .center.gb-cta { margin-top: var(--s-4); }
+
+  summary { padding-block: var(--s-2); font-size: 1.25rem; }
+  details p { padding-bottom: var(--s-2); }
+
+  .follow-handle { font-size: 2rem; margin: var(--s-1) 0 var(--s-2); }
+  .follow-cta { margin-top: var(--s-3); }
+  .foot { padding-top: var(--s-5); }
+}

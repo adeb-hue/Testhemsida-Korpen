@@ -630,8 +630,11 @@ if (!hasGsap) {
       f.classList.add('mork');
       ScrollTrigger.create({ trigger: f, start: 'top 80%', once: true, onEnter: () => f.classList.remove('mork') });
     });
-    gsap.utils.toArray('.bygg-par .foto:last-child').forEach(f => gsap.fromTo(f, { y: 48 }, { y: -48, ease: 'none',
-      scrollTrigger: { trigger: f.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+    // På mobil ligger fotona i en svepbar rad, där djupeffekten bara skulle klippas av
+    if (matchMedia('(min-width: 768px)').matches) {
+      gsap.utils.toArray('.bygg-par .foto:last-child').forEach(f => gsap.fromTo(f, { y: 48 }, { y: -48, ease: 'none',
+        scrollTrigger: { trigger: f.parentElement, start: 'top bottom', end: 'bottom top', scrub: true } }));
+    }
     gsap.utils.toArray('.bygg-text').forEach(t => gsap.from(t.children, { autoAlpha: 0, y: 24, duration: 1, ease: 'expo.out', stagger: .08,
       scrollTrigger: { trigger: t, start: 'top 85%' } }));
 
