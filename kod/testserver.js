@@ -29,8 +29,7 @@
   var SCREEN_NAMES = ['kö', 'biljett', 'pos'];
   var PUBLIC_READ = ['openingHoursV1','queueTimeV1','guestHiddenV1','openDatesV1','liveStampV1','welcomeTextV1','welcomeFaqV1',
     'welcomeHotelNameV1','welcomeHeadlineV1','welcomeTaglineV1','socialInstagramV1','socialFacebookV1','siteContentV1','productsV1',
-    'reviewsV1','openTicketsV1','bookingsV1','bookingSettingsV1','displayTickerTextV1','displayImagesV1','displaySettingsV1',
-    'customerDisplayOwnerV1','customerDisplayCartV1'];
+    'reviewsV1','openTicketsV1','bookingsV1','bookingSettingsV1','displayTickerTextV1','displayImagesV1','displaySettingsV1'];
   // Nycklar som bara admin får skriva. Övrig personal kan annars byta Swish-nummer, priser eller skriva över loggen.
   // Samma lista behöver finnas i den riktiga servern (se SERVER-SAKERHET.md).
   var ADMIN_WRITE = ['usersV1','swishNumberV1','productsV1','adminLogV1','siteContentV1','reviewsV1','reviewSettingsV1',
@@ -42,6 +41,9 @@
   var SCREEN_KEYS = ['openTicketsV1','admissionsTodayV1','reEntryV1','queueTimeV1','liveStampV1','dailyStats','salesHistoryV1',
     'staffBroadcastV1','deviceDirV1','customerDisplayCartV1','customerDisplayOwnerV1'];
   var DISPLAY_KEYS = ['customerDisplayCartV1','deviceDirV1'];
+  // Kundskärmen visar vem som kopplat den, men får inte ändra det. Pågående köp och ägaren läses annars bara av personalen
+  // (och biljettskärmen via SCREEN_KEYS), aldrig av den som inte är inloggad.
+  var DISPLAY_READ = DISPLAY_KEYS.concat(['customerDisplayOwnerV1']);
 
   function seed(){
     var users = {
@@ -67,7 +69,7 @@
     if(PUBLIC_READ.indexOf(key) >= 0) return true;
     if(!s) return false;
     if(s.role === 'staff') return true;
-    return (s.role === 'screen' ? SCREEN_KEYS : DISPLAY_KEYS).indexOf(key) >= 0 || key.indexOf('seen_') === 0;
+    return (s.role === 'screen' ? SCREEN_KEYS : DISPLAY_READ).indexOf(key) >= 0 || key.indexOf('seen_') === 0;
   }
   function canWrite(s, key){
     if(key.charAt(0) === '_' || !s) return false;
@@ -148,6 +150,15 @@
     }
     if(a === 'addBooking'){
       var all = readJSON(st, 'bookingsV1', {}), d = String(p.date || ''), day = all[d] || [];
+      // Prövas här och inte bara i gästens webbläsare, så att två gäster som valt samma tid inte båda får den sista platsen.
+      // Hela åtgärden körs utan avbrott, så räkningen och sparandet kan inte blandas med en annan bokning.
+      var bs = readJSON(st, 'bookingSettingsV1', {}) || {}, slot = String(p.slot || ''), pers = (Number(p.adult) || 0) + (Number(p.child) || 0);
+      var lim = Number((bs.limits || {})[slot]) || Number(bs.limit) || 3, maxP = Number(bs.maxPersons) || 6;
+      if(!String(p.name || '').trim()) return { ok:false, error:'no_name' };
+      if(!(pers >= 1 && pers <= maxP) || Number(p.adult) < 0 || Number(p.child) < 0) return { ok:false, error:'bad_party' };
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(slot) || d < today()) return { ok:false, error:'too_late' };
+      if(!bs.enabled || (bs.off || []).indexOf(d) >= 0) return { ok:false, error:'closed' };
+      if(day.filter(function(x){ return x.slot === slot; }).length >= lim) return { ok:false, error:'full' };
       var b = { id:'b' + uid(12), code:101 + Math.floor(Math.random() * 899), slot:String(p.slot || ''), adult:Number(p.adult) || 0,
         child:Number(p.child) || 0, name:String(p.name || '').slice(0, 40), key:uid(32), ts:new Date().toISOString() };
       day.push(b); all[d] = day; st.kv.bookingsV1 = JSON.stringify(all); save(st);
@@ -160,6 +171,8 @@
       list.forEach(function(x){ if(x.id !== id) return; if(a === 'cancelBooking' && x.key !== p.key) return; found = true;
         if(op === 'arrived') x.arrived = true; if(op === 'unarrived') delete x.arrived; });
       if(op === 'delete' && found) list = list.filter(function(x){ return x.id !== id; });
+      // Passerade dagar behåller tid, antal, nummer och anlänt (för historiken), men inte gästens namn eller avbokningsnyckel
+      if(op === 'tidy') Object.keys(all2).forEach(function(dd){ if(dd < today() && Array.isArray(all2[dd])) all2[dd].forEach(function(x){ delete x.name; delete x.key; }); });
       if(op !== 'tidy' && d2) all2[d2] = list;
       st.kv.bookingsV1 = JSON.stringify(all2); save(st);
       return found ? { ok:true } : { ok:false, error:'not_found' };

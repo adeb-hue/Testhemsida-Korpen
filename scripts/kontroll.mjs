@@ -53,16 +53,44 @@ const API = 'https://testserver.invalid/exec';
 const get = async q => (await sandbox.fetch(API + q)).json();
 const post = async b => (await sandbox.fetch(API, { method:'POST', body:new URLSearchParams(b).toString() })).json();
 
+const admin = await post({ action:'login', name:'Adam', pw:'test' });
+const staff = await post({ action:'login', name:'Testperson', pw:'test' });
+check((await post({ action:'addBooking', date:'2099-01-01', slot:'18:00', adult:'2', child:'0', name:'Test Gäst' })).error === 'closed', 'Bokning nekas när bokningen är avstängd');
+await post({ key:'bookingSettingsV1', value:JSON.stringify({ enabled:true, limit:3, maxPersons:6, limits:{ '19:00':1 } }), t:admin.token });
 const bok = await post({ action:'addBooking', date:'2099-01-01', slot:'18:00', adult:'2', child:'1', name:'Test Gäst' });
 const anon = await get('?key=bookingsV1');
 const dag = JSON.parse(anon.value)['2099-01-01'] || [];
 check(dag.length === 1 && dag[0].adult === 2 && dag[0].slot === '18:00', 'Gästsidan ser tid och antal i bokningarna');
 check(dag.every(b => !('key' in b) && !('name' in b) && !('code' in b) && !('id' in b)), 'Anonyma ser inte namn, nummer eller avbokningsnyckel');
 
-const admin = await post({ action:'login', name:'Adam', pw:'test' });
-const staff = await post({ action:'login', name:'Testperson', pw:'test' });
 const full = JSON.parse((await get('?key=bookingsV1&t=' + staff.token)).value)['2099-01-01'];
 check(full[0].name === 'Test Gäst' && full[0].key === bok.booking.key, 'Inloggad personal ser hela bokningen');
+
+// Två gäster har valt samma tid med en plats kvar: bara den första får den
+const sista = await Promise.all(['Gäst Ett', 'Gäst Två'].map(name => post({ action:'addBooking', date:'2099-01-01', slot:'19:00', adult:'1', child:'0', name })));
+check(sista.filter(r => r.ok).length === 1 && sista.some(r => r.error === 'full'), 'Sista platsen kan bara bokas en gång');
+check((await post({ action:'addBooking', date:'2099-01-01', slot:'18:30', adult:'7', child:'0', name:'Stort Sällskap' })).error === 'bad_party', 'För stora sällskap nekas av servern');
+
+// Rensningen tar bort namn och avbokningsnyckel från passerade dagar men behåller tid och antal
+const medGammal = JSON.parse((await get('?key=bookingsV1&t=' + staff.token)).value);
+medGammal['2000-01-01'] = [{ id:'bgammal', code:123, slot:'18:00', adult:2, child:0, name:'Påhittad Gäst', key:'påhittadnyckel', arrived:true }];
+await post({ key:'bookingsV1', value:JSON.stringify(medGammal), t:staff.token });
+check((await post({ action:'bookingStaff', op:'tidy', date:'', id:'', t:admin.token })).ok === true, 'Rensningen av gamla bokningar svarar ok');
+const efter = JSON.parse((await get('?key=bookingsV1&t=' + staff.token)).value);
+const gammal = efter['2000-01-01'][0];
+check(!('name' in gammal) && !('key' in gammal) && gammal.adult === 2 && gammal.arrived === true, 'Rensningen tar bort namnet men behåller historiken');
+check(efter['2099-01-01'].some(b => b.name === 'Test Gäst'), 'Rensningen rör inte kommande bokningar');
+
+// Kundskärmen: pågående köp och den som kopplat skärmen är inte publika
+await post({ key:'customerDisplayOwnerV1', value:'Testperson', t:staff.token });
+await post({ key:'customerDisplayCartV1', value:'{"items":[{"name":"Vuxen","qty":2}],"total":100}', t:staff.token });
+const anonDisp = await get('?keys=customerDisplayCartV1,customerDisplayOwnerV1');
+check(anonDisp.values.customerDisplayCartV1 === null && anonDisp.values.customerDisplayOwnerV1 === null, 'Anonyma ser inte kundskärmens köp eller ägare');
+const pos = await post({ action:'login', name:'pos', pw:'test' });
+const posDisp = await get('?keys=customerDisplayCartV1,customerDisplayOwnerV1&t=' + pos.token);
+check(posDisp.values.customerDisplayOwnerV1 === 'Testperson' && /Vuxen/.test(posDisp.values.customerDisplayCartV1), 'Kundskärmen läser köpet och ägaren');
+check((await post({ key:'customerDisplayOwnerV1', value:'Någon', t:pos.token })).ok === false, 'Kundskärmen kan inte byta ägare');
+check((await post({ key:'openingManualV1', value:'2099-01-01', t:staff.token })).ok === true, 'Personal kan markera manuell stängning');
 
 check((await post({ key:'swishNumberV1', value:'1239999999', t:staff.token })).ok === false, 'Vanlig personal kan inte byta Swish-nummer');
 check((await post({ key:'productsV1', value:'[]', t:staff.token })).ok === false, 'Vanlig personal kan inte ändra priser');
