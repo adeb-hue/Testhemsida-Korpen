@@ -1,7 +1,7 @@
 // Automatisk kontroll av projektet. Körs med `node scripts/kontroll.mjs` och i GitHub Actions vid varje push.
 // Kräver inga paket. Avslutas med felkod om något brister.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
@@ -31,6 +31,19 @@ for(const page of ['index.html', 'personal.html', '404.html']){
   check(ext.every(t => /integrity="sha(256|384|512)-/.test(t)), `${page}: externa skript har integrity (SRI)`);
   check(/http-equiv="Content-Security-Policy"/.test(html), `${page}: har Content Security Policy`);
   check(!/src="http:\/\//.test(html), `${page}: inga osäkra http-resurser`);
+}
+// Bilder som pekas ut i CSS (relativt CSS-filen), i inline-stilar (relativt sidan) och som 'bilder/…' i JavaScript.
+// Referenser inuti data-URI:er (url(%23…)) och externa adresser räknas inte.
+{
+  const cssFiles = ['styles.css', ...readdirSync(join(ROOT, 'kod')).filter(f => f.endsWith('.css')).map(f => 'kod/' + f)];
+  const urls = (text, base) => [...text.matchAll(/url\(\s*["']?([^"')]+?)["']?\s*\)/g)].map(m => m[1])
+    .filter(u => !/^(data:|https?:|#|%23)/.test(u)).map(u => posix.join(base, u.split(/[?#]/)[0]));
+  const saknas = [
+    ...cssFiles.flatMap(f => urls(read(f), posix.dirname(f)).map(p => [f, p])),
+    ...['index.html', 'personal.html', '404.html'].flatMap(f => urls(read(f), '.').map(p => [f, p.replace(/^[\\/]/, '')])),
+    ...jsFiles.flatMap(f => [...read(f).matchAll(/['"`](bilder\/[^'"`$\s)]+\.(?:png|jpe?g|webp|gif|svg))['"`]/g)].map(m => [f, m[1]])),
+  ].filter(([, p]) => !existsSync(join(ROOT, p)));
+  check(!saknas.length, 'Bilder i CSS, inline-stilar och JavaScript finns' + (saknas.length ? ' (saknas: ' + saknas.map(([f, p]) => `${f} → ${p}`).join(', ') + ')' : ''));
 }
 const allCode = jsFiles.map(read).join('\n') + read('personal.html') + read('index.html');
 check(/const API_URL = 'https:\/\/testserver\.invalid\/exec'/.test(read('kod/app.js')), 'Testkopian pekar på testservern, inte på den riktiga servern');

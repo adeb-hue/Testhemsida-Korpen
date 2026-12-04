@@ -27,7 +27,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=La+Belle+Aurore&family=Karla:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261204g">
+<link rel="stylesheet" href="styles.css?v=20261204h">
+<!-- Bakgrundsfotona längre ner (.lazy-bg) hämtas av main.js när de närmar sig. Utan JavaScript visas de direkt. -->
+<noscript><style>.lazy-bg { background-image: var(--img) !important; }</style></noscript>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -147,16 +149,16 @@
     <p class="press-label"><span class="press-dot" aria-hidden="true"></span>Omskrivet i</p>
     <ul class="press-logos">
       <li><a class="pl-nlt" href="https://www.nlt.se/2026/05/03/mat-konst-och-spokhus-men-ingen-fegade-ur-varrundan-pa-kinnekulle-ar-forbaskat-kul-ce4d7" target="_blank" rel="noopener" aria-label="Nya Lidköpings-Tidningen"><svg class="plogo-svg" viewBox="0 0 96 96" role="img" aria-label="NLT"><path fill="none" stroke="currentColor" stroke-width="2" d="m47.947 2.146 1.18.016c24.328.643 43.934 20.252 44.608 44.602l.018 1.181c.033 25.327-20.45 45.876-45.748 45.91s-45.827-20.472-45.86-45.8C2.112 23.126 21.960 2.823 46.71 2.163l1.182-.016z"/><path fill="currentColor" d="M38.564 15.294v2.634s3.376-.229 4.291 1.547c.172.23.114 3.437.114 8.134v20.907c-.057 11.970.058 24-.057 28.410-.057.630-1.316.687-1.316.687h-3.490v3.150H73.580c2.975-3.092 5.321-6.243 7.953-9.221-.515-.458-1.373-1.318-1.945-1.719-5.321 8.592-26.664 7.790-26.664 7.790l.344-58.080c.629-1.776 4.177-1.547 4.177-1.547v-2.578zM17.220 22.912 11.500 31.446l1.716 3.895s.057 12.545.057 12.774-.114 16.210-.057 16.381c.057.172-1.087 1.032-1.830 1.203l-1.202.172v2.692h8.926s-.058-2.520-.058-2.806-1.373 0-2.002-.230c-.630-.229-1.030-1.145-1.030-1.890v-24.630c.630 1.031 16.364 29.556 16.364 29.556h3.033V29.957s0-1.031.572-1.317a4.400 4.400 0 0 1 2.117-.172V25.890h-8.411v2.520a6.200 6.200 0 0 1 1.774.115c.406.390.629.928.629 1.490v19.589zm41.312 2.921A71 71 0 0 0 55.900 36.258h2.231s.973-6.015 3.890-6.931c1.145-.401 3.720 0 3.720 0s0 10.310-.057 10.425c-.057.114.057 12.716.114 19.876v4.811c-.343 1.432-3.032 1.375-3.032 1.375v2.750h15.906V65.870l-2.117-.229c-.915-.230-.972-1.146-.972-1.890V29.327a15.200 15.200 0 0 1 3.948-.057 4.300 4.300 0 0 1 2.803 1.718c1.316 1.203 2.518 5.212 2.518 5.212h2.231s-1.773-6.930-3.318-10.310z"/></svg><span class="plogo-word">Nya Lidköpings-Tidningen</span></a></li>
-      <li><a href="https://www.hallekis.com/xx260903a.htm" target="_blank" rel="noopener"><img class="plogo plogo-wide" src="bilder/press/hallekis-kuriren-farg.png" alt="Hällekis-Kuriren" width="955" height="291" loading="lazy"></a></li>
-      <li><a href="https://www.gotene.se/upplevaochgora/nyhetsarkivupplevaochgora/varrundanpakinnekulleartillbaka.264179.html" target="_blank" rel="noopener"><img class="plogo" src="bilder/press/gotene-kommun-farg.png" alt="Götene kommun" width="141" height="77" loading="lazy"></a></li>
-      <li><a href="https://motesplatskinnekulle.se/profile/casper.thor/" target="_blank" rel="noopener"><img class="plogo plogo-tall" src="bilder/press/motesplats-kinnekulle-farg.png" alt="Mötesplats Kinnekulle" width="500" height="176" loading="lazy"></a></li>
+      <li><a href="https://www.hallekis.com/xx260903a.htm" target="_blank" rel="noopener"><img class="plogo plogo-wide" src="bilder/press/hallekis-kuriren-farg.webp" alt="Hällekis-Kuriren" width="955" height="291" loading="lazy"></a></li>
+      <li><a href="https://www.gotene.se/upplevaochgora/nyhetsarkivupplevaochgora/varrundanpakinnekulleartillbaka.264179.html" target="_blank" rel="noopener"><img class="plogo" src="bilder/press/gotene-kommun-farg.webp" alt="Götene kommun" width="141" height="77" loading="lazy"></a></li>
+      <li><a href="https://motesplatskinnekulle.se/profile/casper.thor/" target="_blank" rel="noopener"><img class="plogo plogo-tall" src="bilder/press/motesplats-kinnekulle-farg.webp" alt="Mötesplats Kinnekulle" width="500" height="176" loading="lazy"></a></li>
     </ul>
   </div>
 </section>
 
 <!-- Planera besöket: när, vad det kostar och hur man hittar. Texterna med data-besok kommer från besok.js -->
 <section class="section book plan" id="besok" aria-labelledby="besok-title">
-  <div class="mood-bg" style="--img:url('bilder/foto/receptionen.webp')" aria-hidden="true"></div>
+  <div class="mood-bg" style="--img:url('bilder/foto/receptionen.webp'); --img-mobil:url('bilder/foto/receptionen-600.webp')" aria-hidden="true"></div>
   <div class="wrap">
     <header class="sec-head center-head">
       <p class="eyebrow">Planera besöket</p>
@@ -297,7 +299,7 @@
 
 <!-- Stämningsband: korridoren med hotellets ordningsregler -->
 <section class="mood-band" id="reglerna" aria-labelledby="reglerna-title">
-  <div class="mood-img" style="--img:url('bilder/foto/korridoren-bred.webp')" role="img" aria-label="Foto av korridoren i Korpen: rutiga gardiner, röd matta och en fotogenlampa på byrån."></div>
+  <div class="mood-img lazy-bg" style="--img:url('bilder/foto/korridoren-bred.webp')" role="img" aria-label="Foto av korridoren i Korpen: rutiga gardiner, röd matta och en fotogenlampa på byrån."></div>
   <div class="wrap mood-text">
     <p class="mood-by">Fastställda av direktör Arvid Janson · de gäller fortfarande</p>
     <h2 class="mood-h" id="reglerna-title">Ordningsregler</h2>
@@ -314,7 +316,7 @@
 
 <!-- Historien: arkivet på skrivbordet -->
 <section class="section archive" id="historien">
-  <div class="desk" aria-hidden="true"></div>
+  <div class="desk lazy-bg" style="--img:url('bilder/hotellarkiv-1936.jpg')" aria-hidden="true"></div>
   <div class="wrap archive-inner">
     <header class="sec-head">
       <p class="eyebrow">Ur hotellets arkiv</p>
@@ -480,8 +482,8 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" integrity="sha384-H2WL1iy/jKQQ7MTHU2hskZKNHTYWWD/KgKE1vCNnaWY8An2ESTh23KN/fTp8XS3j" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/SplitText.min.js" integrity="sha384-e98MX/fxZrUXA/6T+aCptryLfHgR2FpEmWxDbbPloHT0Qg79dEXKdLJ/iwD2lzxs" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" integrity="sha384-z+kih++H4MusvnV4RVSUxpzFn/GVoeNl+dnM4RUkmy8lIBvvB4E1q9sINYhS9Bcj" crossorigin="anonymous"></script>
-<script src="besok.js?v=20261204g"></script>
-<script src="main.js?v=20261204g"></script>
-<script src="spok.js?v=20261204g"></script>
+<script src="besok.js?v=20261204h"></script>
+<script src="main.js?v=20261204h"></script>
+<script src="spok.js?v=20261204h"></script>
 </body>
 </html>

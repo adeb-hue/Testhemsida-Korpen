@@ -43,4 +43,4 @@ Testkopian når aldrig den riktiga servern. Adressen till servern är utbytt mot
 node scripts/kontroll.mjs
 ```
 
-Skriptet kräver inga paket. Det kontrollerar att all JavaScript går att tolka, att sidorna bara pekar på filer som finns, att externa skript har SRI och att sidorna har en Content Security Policy. Det prövar också testserverns behörigheter (exempelvis att anonyma inte kan läsa gästernas bokningar) och att QR-koderna är oförändrade. Samma kontroll körs i GitHub Actions vid varje push.
+Skriptet kräver inga paket. Det kontrollerar att all JavaScript går att tolka, att sidorna bara pekar på filer som finns (också bilder i CSS och JavaScript), att externa skript har SRI och att sidorna har en Content Security Policy. Det prövar också testserverns behörigheter (exempelvis att anonyma inte kan läsa gästernas bokningar) och att QR-koderna är oförändrade. Samma kontroll körs i GitHub Actions vid varje push.

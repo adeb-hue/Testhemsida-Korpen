@@ -15,7 +15,9 @@ Det här dokumentet beskriver den riktiga, publicerade webbplatsen och hur testk
 
 Designförslaget i `index.html` hämtar inget från servern. Pris, betalning, bokning, öppetdagar och adress står i stället i `besok.js`, som är förslagets gemensamma källa: `main.js` skriver texterna till fälten med `data-besok`, och `scripts/kontroll.mjs` kontrollerar att HTML, beskrivning och strukturerad data stämmer med filen. Texterna står också i HTML, så att sidan fungerar utan JavaScript. Den riktiga gästsidan hämtar däremot priser, öppetdagar, texter och omdömen från servern, så uppgifterna i `besok.js` måste hållas i takt med den för hand. I december 2026 har den riktiga prislistan 50 kr för vuxna och 30 kr för barn, och gästerna betalar med Swish eller kontant.
 
-Fotona i `bilder/foto/` är riktiga bilder inifrån Korpen och ersätter de AI-genererade stämningsbilderna. Varje bild finns i full storlek (1086 × 1448) och i en mindre kopia (`-600`), och korridoren har också en liggande beskärning (`-bred`). Byter man korridorbilden måste den inbäddade kopian i `bilder/glas-texturer.js` bytas också, eftersom glaseffekten använder den när sidan öppnas direkt från mappen.
+Fotona i `bilder/foto/` är riktiga bilder inifrån Korpen och ersätter de AI-genererade stämningsbilderna. Varje rum finns som en mindre kopia (`-600`, 600 × 800) i filmrullen. Receptionen finns också i full storlek (1086 × 1448), som bakgrund i Planera besöket på skärmar bredare än 767 px, och korridoren har en liggande beskärning (`-bred`) som är både bakgrund och textur i glaseffekten. Fotona längre ner på startsidan (`.lazy-bg`) och glasets texturer hämtas av `main.js` först när de är en och en halv skärm bort, så att första vyn inte delar bandbredden med dem.
+
+Loggan finns som `bilder/korpen.webp`, som personalsidan använder, och som `bilder/korpen.png`. PNG-filen ligger kvar, eftersom sparade bildval för köskärmen och ändringar i Redigera sidan kan peka på den. När `personal.html` förs över till den riktiga sidan måste `korpen.webp` därför följa med.
 
 ## 2. Attraktionen
 

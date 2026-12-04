@@ -7,7 +7,21 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Avvikelserna är alltid på (de kan slås av här). Fler effekter finns i spok.js. */
 window.korpenRare = { title: true, ghost: true, ljus: true };
-const hasGsap = typeof gsap !== 'undefined';
+// Rörelsesystemet kräver både GSAP och ScrollTrigger. Saknas ett av dem visas sidan statiskt, men resten av
+// main.js (kartan, glaset, arkivet) körs ändå. SplitText är en förstärkning av rubriken och får saknas.
+const hasGsap = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
+const hasSplit = hasGsap && typeof SplitText !== 'undefined';
+
+/* ---------- Bakgrundsfoton längre ner (.lazy-bg) ----------
+   Korridoren och arkivet ligger flera skärmar ner. De hämtas först när de är en och en halv skärm bort,
+   så att första vyn inte delar bandbredden med dem. Utan JavaScript visar index.html dem direkt. */
+(function lazyBakgrunder() {
+  const els = document.querySelectorAll('.lazy-bg');
+  const pa = el => el.classList.add('bg-pa');
+  if (!('IntersectionObserver' in window)) { els.forEach(pa); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { pa(e.target); io.unobserve(e.target); } }), { rootMargin: '150% 0px' });
+  els.forEach(el => io.observe(el));
+})();
 
 /* ---------- 0. Besöksuppgifter från besok.js ----------
    Texterna står redan i HTML (för läget utan JavaScript); här skrivs de från den gemensamma källan.
@@ -594,9 +608,10 @@ const header = document.querySelector('.nav');
 addEventListener('scroll', () => header.classList.toggle('scrolled', scrollY > 40), { passive: true });
 
 if (!hasGsap) {
-  console.warn('GSAP kunde inte laddas – sidan visas statiskt.');
+  console.warn('GSAP eller ScrollTrigger kunde inte laddas – sidan visas utan rörelse.');
 } else {
-  gsap.registerPlugin(ScrollTrigger, SplitText);
+  gsap.registerPlugin(ScrollTrigger);
+  if (hasSplit) gsap.registerPlugin(SplitText);
 
   /* Mjuk scroll */
   let lenis = null;
@@ -652,7 +667,7 @@ if (!hasGsap) {
 
     /* ---- 4. Intro: rubriken sätts ord för ord ----
        Bara på större skärmar. På mobil syns rubriken och besökskortet direkt, utan att vänta på någon intoning. */
-    if (desk) document.fonts.ready.then(() => {
+    if (desk && hasSplit) document.fonts.ready.then(() => {
       SplitText.create('#hero-title .h1-text', {
         type: 'lines,words', mask: 'lines', autoSplit: true,
         onSplit(self) {
@@ -690,8 +705,12 @@ if (!hasGsap) {
 
     /* ---- Citatremsan glider i jämn takt och påverkas inte av scrollen ---- */
     const track = document.querySelector('.marquee-track');
-    track.innerHTML += track.innerHTML; // sömlös loop
-    gsap.to(track, { xPercent: -50, duration: 60, ease: 'none', repeat: -1 });
+    if (track) {
+      // En andra uppsättning gör loopen sömlös. Den är bara för ögat och döljs för skärmläsare,
+      // så att varje citat läses upp en gång.
+      [...track.children].forEach(p => { const kopia = p.cloneNode(true); kopia.setAttribute('aria-hidden', 'true'); track.append(kopia); });
+      gsap.to(track, { xPercent: -50, duration: 60, ease: 'none', repeat: -1 });
+    }
 
     /* Rubrikerna står stilla: de glider inte in och tonas inte, så att de aldrig hoppar eller försvinner */
 
@@ -856,9 +875,14 @@ void main(){
     }
     const kick = () => { if (!raf && visible && !reduced) raf = requestAnimationFrame(loop); };
 
+    // Bilden till glaset hämtas först när rutan är en och en halv skärm bort, som de andra fotona längre ner
+    const narmar = new Promise(res => {
+      if (!('IntersectionObserver' in window)) return res();
+      const io = new IntersectionObserver(([en]) => { if (en.isIntersecting) { io.disconnect(); res(); } }, { rootMargin: '150% 0px' });
+      io.observe(area);
+    });
     const img = new Image();
-    img.src = src;
-    img.decode().then(() => {
+    narmar.then(() => { img.src = src; return img.decode(); }).then(() => {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);

@@ -1329,8 +1329,8 @@
   function displaySlideHtml(slide){
     const {text}=computeDisplayTextAndState();
     if(slide.type==='queue') return `<div class="ds-inner"><div id="displayLabel">Beräknad kötid</div><div id="displayQueue">${escapeHtml(text)}</div><div id="displayHours">${(openingHours&&openingHours!=='Stängt')?`Öppet idag: ${escapeHtml(openingHours)}`:'Stängt idag'}</div></div>`;
-    if(slide.type==='prices') return `<div class="ds-inner"><img src="bilder/korpen.png" class="ds-logo" onerror="this.style.display='none'" alt=""><div class="ds-title">Priser</div><div class="ds-ornament">— ✦ —</div><div class="ds-prices">${slide.prods.map((p,i)=>`<div class="ds-price-row" style="animation-delay:${i*0.1+0.15}s"><span class="ds-price-name">${escapeHtml(p.name)}</span><span class="ds-price-dots"></span><span class="ds-price-val">${p.price} kr</span></div>`).join('')}</div></div>`;
-    if(slide.type==='info') return `<div class="ds-inner"><img src="bilder/korpen.png" class="ds-logo" onerror="this.style.display='none'" alt=""><div class="ds-ornament">— ✦ —</div><div class="ds-info-text">${escapeHtml(slide.text)}</div></div>`;
+    if(slide.type==='prices') return `<div class="ds-inner"><img src="bilder/korpen.webp" class="ds-logo" onerror="this.style.display='none'" alt=""><div class="ds-title">Priser</div><div class="ds-ornament">— ✦ —</div><div class="ds-prices">${slide.prods.map((p,i)=>`<div class="ds-price-row" style="animation-delay:${i*0.1+0.15}s"><span class="ds-price-name">${escapeHtml(p.name)}</span><span class="ds-price-dots"></span><span class="ds-price-val">${p.price} kr</span></div>`).join('')}</div></div>`;
+    if(slide.type==='info') return `<div class="ds-inner"><img src="bilder/korpen.webp" class="ds-logo" onerror="this.style.display='none'" alt=""><div class="ds-ornament">— ✦ —</div><div class="ds-info-text">${escapeHtml(slide.text)}</div></div>`;
     if(slide.type==='image') return `<div class="ds-image-slide"><img src="${escapeHtml(slide.url)}" alt="" onerror="this.style.display='none'"></div>`;
     return '';
   }
@@ -1390,7 +1390,7 @@
     const root = document.createElement('div');
     root.className = 'review-view';
     root.innerHTML = `<div class="review-inner">
-      <img src="bilder/korpen.png" class="review-logo" onerror="this.style.display='none'" alt="">
+      <img src="bilder/korpen.webp" class="review-logo" onerror="this.style.display='none'" alt="">
       <h2 class="review-title">Hur var upplevelsen?</h2>
       <p class="review-subtitle">Spökhotellet Korpen</p>
       <div class="review-stars" id="reviewStars">
@@ -2280,7 +2280,7 @@
     // Logga
     const logoData=localStorage.getItem('welcomeLogo');
     const logoEl=$('cdLogo');
-    if(logoEl){ logoEl.src=logoData||'bilder/korpen.png'; logoEl.style.display='block'; }
+    if(logoEl){ logoEl.src=logoData||'bilder/korpen.webp'; logoEl.style.display='block'; }
 
     // Klocka
     const clockEl=$('cdClock');
