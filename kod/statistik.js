@@ -195,8 +195,8 @@
     done.forEach(([,v])=>(v.entries||[]).forEach(e=>{ const g=sxEntryGuests(e); if(g>0){ sizes[Math.min(g,5)-1]++; gs+=g; ns++; } }));
     if(ns){ cards.push(`<article class="sx-card"><p class="sx-card-h">Sällskapens storlek</p>${sxHbars(sizes.map((c,i)=>({l:i===4?'5 eller fler':i===0?'1 gäst':`${i+1} gäster`,v:c,t:`${Math.round(c/ns*100)} %`})))}<p class="sx-note">I snitt ${sxDec(Math.round(gs/ns*10)/10)} gäster per köp med biljetter.</p></article>`); }
     // Betalsätt, bara admin
-    if(isAdmin){ const pay={}; let tot=0; done.forEach(([,v])=>(v.entries||[]).forEach(e=>{ const p=e.payType; const x=Number(e.sum||0); if(['Swish','Kort','Kontant'].includes(p)&&x>0){ pay[p]=(pay[p]||0)+x; tot+=x; } }));
-      if(tot) cards.push(`<article class="sx-card"><p class="sx-card-h">Betalsätt</p>${sxHbars(['Swish','Kort','Kontant'].filter(m=>pay[m]).map(m=>({l:m,v:pay[m],t:`${Math.round(pay[m]/tot*100)} %<small>${sxKr(pay[m])}</small>`})))}<p class="sx-note">Andel av intäkten.</p></article>`); }
+    if(isAdmin){ const pay={}; let tot=0; done.forEach(([,v])=>(v.entries||[]).forEach(e=>{ const p=e.payType; const x=Number(e.sum||0); if(['Swish','Kontant'].includes(p)&&x>0){ pay[p]=(pay[p]||0)+x; tot+=x; } }));
+      if(tot) cards.push(`<article class="sx-card"><p class="sx-card-h">Betalsätt</p>${sxHbars(['Swish','Kontant'].filter(m=>pay[m]).map(m=>({l:m,v:pay[m],t:`${Math.round(pay[m]/tot*100)} %<small>${sxKr(pay[m])}</small>`})))}<p class="sx-note">Andel av intäkten.</p></article>`); }
     return cards.length?`<section class="sx-sec"><h4 class="sx-h">Mönster</h4><div class="sx-cards">${cards.join('')}</div></section>`:'';
   }
 
@@ -271,7 +271,7 @@
       const pay=paymentTotalsForDate(date), net=sv.intakeTotal-sv.costs;
       const fact=(l,v,cls='')=>`<div><dt>${l}</dt><dd${cls?` class="${cls}"`:''}>${v}</dd></div>`;
       const kinds=[['Vuxna',sv.intakeAdult],['Barn',sv.intakeChild],['Re-entry',sv.intakeReEntry],['Övrigt',sv.intakeOther]].filter(([,v])=>v).map(([l,v])=>fact(l,sxKr(v))).join('');
-      const paid=['Swish','Kort','Kontant'].filter(m=>pay[m]).map(m=>fact(m,sxKr(pay[m]))).join('');
+      const paid=['Swish','Kontant'].filter(m=>pay[m]).map(m=>fact(m,sxKr(pay[m]))).join('');
       // Utgifterna skrivs in under Hantera → Ekonomi
       // Dagens andel av säsongskostnaderna (Hantera → Ekonomi), bara för dagar med intäkt
       const share=typeof admSeasonShare==='function'&&sv.intakeTotal>0?Math.round(admSeasonShare(date.slice(0,4)).share):0;

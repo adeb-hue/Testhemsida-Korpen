@@ -1013,7 +1013,7 @@
       const x=new Date(now); x.setHours(Math.floor(m/60),m%60,Math.floor(Math.random()*60),0);
       const items=[adult?`${adult} × Vuxenbiljett`:'',child?`${child} × Barnbiljett`:''].filter(Boolean);
       const pay=Math.random(); return {saleId:'ovn'+i+x.getTime().toString(36),time:`${pad(x.getHours())}:${pad(x.getMinutes())}:${pad(x.getSeconds())}`,items,sum:adult*pa+child*pc,adult,child,
-        seller:'Övning',payType:pay<0.6?'Swish':pay<0.9?'Kort':'Kontant',ticketUid:x.toISOString(),ticketLabel:null,used:true,breakdown:null,reEntryCreated:0,reEntryIds:[]}; });
+        seller:'Övning',payType:pay<0.7?'Swish':'Kontant',ticketUid:x.toISOString(),ticketLabel:null,used:true,breakdown:null,reEntryCreated:0,reEntryIds:[]}; });
     const sum=k=>entries.reduce((s,e)=>s+e[k],0);
     const day={hours:hrs,adult:sum('adult'),child:sum('child'),income:sum('sum'),count:entries.length,entries,reEntryPasses:[],_clientTs:Date.now()};
     const admits=entries.map(e=>({ts:new Date(Math.min(Date.now()-1000,Date.parse(e.ticketUid)+(2+Math.floor(Math.random()*6))*60000)).toISOString(),n:e.adult+e.child}));
@@ -1037,9 +1037,9 @@
   function rxCsv(rows){ return '﻿'+rows.map(r=>r.map(c=>{ const s=String(c??''); return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }).join(';')).join('\r\n'); }
   function rxDownload(name,text){ const blob=new Blob([text],{type:'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },0); }
   function rxExportDays(){
-    const hist=loadSalesHistory(); const rows=[['Datum','Veckodag','Öppettid','Vuxna','Barn','Gäster','Köp','Intäkt (kr)','Swish (kr)','Kort (kr)','Kontant (kr)','Utgifter (kr)','Resultat (kr)','Kassa räknad (kr)','Kassa skillnad (kr)','Anteckningar']];
+    const hist=loadSalesHistory(); const rows=[['Datum','Veckodag','Öppettid','Vuxna','Barn','Gäster','Köp','Intäkt (kr)','Swish (kr)','Kontant (kr)','Utgifter (kr)','Resultat (kr)','Kassa räknad (kr)','Kassa skillnad (kr)','Anteckningar']];
     Object.keys(hist).filter(d=>hist[d]&&!hist[d]._deleted).sort().forEach(d=>{ const v=hist[d]; const pay=paymentTotalsForDate(d)||{}; const costs=Number(getCostsForDate(d)||0); const cl=v.closing||{};
-      rows.push([d,ADM_WDL[admDate(d).getDay()],v.hours||'',v.adult||0,v.child||0,Number(v.adult||0)+Number(v.child||0),v.count||0,v.income||0,pay.Swish||0,pay.Kort||0,pay.Kontant||0,costs,Number(v.income||0)-costs,cl.cashCounted??'',cl.cashDiff??'',cl.notes||'']); });
+      rows.push([d,ADM_WDL[admDate(d).getDay()],v.hours||'',v.adult||0,v.child||0,Number(v.adult||0)+Number(v.child||0),v.count||0,v.income||0,pay.Swish||0,pay.Kontant||0,costs,Number(v.income||0)-costs,cl.cashCounted??'',cl.cashDiff??'',cl.notes||'']); });
     rxDownload(`korpen-dagar-${todayStr()}.csv`,rxCsv(rows));
   }
   function rxExportSales(){

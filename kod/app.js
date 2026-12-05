@@ -831,7 +831,7 @@
     document.getElementById('paySum').textContent=`Summa: ${cartFinalSum()} kr${discountApplied?' (50% rabatt)':''}`;
     const needsLabel=Object.keys(cart).some(n=>{ const l=n.toLowerCase(); return /biljett|entr/.test(l)||l.includes('vuxen')||l.includes('barn')||/(re[-\s]?entry|återinträde|rep\b)/i.test(n); });
     const rem=document.getElementById('payTicketReminder'); if(rem) rem.style.display=needsLabel?'':'none';
-    // Inget betalsätt förvalt (förut Swish, sedan det senast valda), så att ett kortköp inte kan bli Swish av farten
+    // Inget betalsätt förvalt (förut Swish, sedan det senast valda), så att ett kontantköp inte kan bli Swish av farten
     document.querySelectorAll('input[name="payModal"]').forEach(r=>{ r.checked=false; });
     _syncPayConfirm();
     document.getElementById('payModal').style.display='flex';
@@ -842,7 +842,7 @@
     const hint=document.getElementById('payPickHint'); if(hint) hint.hidden=chosen;
   }
   // Testkopia: valet av betalsätt är själva bekräftelsen. Inget är förvalt (samma skydd som förut), men ett tryck på
-  // Swish, Kort eller Kontant går direkt vidare, så att Bekräfta-steget försvinner.
+  // Swish eller Kontant går direkt vidare, så att Bekräfta-steget försvinner.
   document.querySelectorAll('input[name="payModal"]').forEach(r=>r.addEventListener('change',()=>{ _syncPayConfirm(); if(r.checked) handlePayConfirm(); }));
   function closePayModal(){
     document.getElementById('payModal').style.display='none';
@@ -1954,7 +1954,7 @@
     if(e.repeat) return;
     closeKbHelp();
     if(e.key==='Escape'&&e.shiftKey){e.preventDefault();if(loggedInUser&&!isAnyModalOpen()&&document.getElementById('kassaContainer')?.style.display==='block') lockKassa();return;}
-    if(isPayModalOpen()){ if(e.key==='1'){setPayChoice('Swish');e.preventDefault();return;}if(e.key==='2'){setPayChoice('Kort');e.preventDefault();return;}if(e.key==='3'){setPayChoice('Kontant');e.preventDefault();return;}if(e.key==='Enter'){e.preventDefault();document.getElementById('payConfirm')?.click();return;}if(e.key==='Escape'){e.preventDefault();document.getElementById('payCancel')?.click();return;}return;}
+    if(isPayModalOpen()){ if(e.key==='1'){setPayChoice('Swish');e.preventDefault();return;}if(e.key==='2'){setPayChoice('Kontant');e.preventDefault();return;}if(e.key==='Enter'){e.preventDefault();document.getElementById('payConfirm')?.click();return;}if(e.key==='Escape'){e.preventDefault();document.getElementById('payCancel')?.click();return;}return;}
     if(isApproveModalOpen()){if(e.key==='Enter'){e.preventDefault();document.getElementById('approveYes')?.click();return;}if(e.key==='Escape'){e.preventDefault();document.getElementById('approveNo')?.click();return;}return;}
     const kontantEl=document.getElementById('kontantModal');if(kontantEl&&kontantEl.style.display==='flex'){if(e.key==='Enter'){e.preventDefault();handleKontantYes();return;}if(e.key==='Escape'){e.preventDefault();handleKontantNo();return;}return;}
   });

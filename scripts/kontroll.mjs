@@ -82,6 +82,8 @@ const synlig = start.replace(/<script[\s\S]*?<\/script>/g, '');
 check(!/\b\d+ (omdömen|gäster)\b|aggregateRating|reviewCount|class="num"/.test(start), 'Antalet omdömen skrivs inte ut');
 check(!/\b25 kr\b/.test(start), 'Inget gammalt pris (25 kr) kvar');
 check(!/kort eller kontant|Swish, kort|med kort|kortbetalning/i.test(start), 'Ingen kortbetalning utlovas');
+// Korpen tar inte kort, så kassan ska bara erbjuda Swish och kontant
+check(!/value="Kort"|setPayChoice\('Kort'\)/.test(read('personal.html') + read('kod/app.js')), 'Kassan erbjuder inte kort som betalsätt');
 check(!/ingen bokning/i.test(start), 'Ingen text säger "ingen bokning"');
 check(!/Skattegården(?! 1)/.test(synlig.replace(/Österplana Skattegården 1/g, '')), 'Adressen skrivs alltid Österplana Skattegården 1');
 check([...start.matchAll(/<a[^>]*\sdata-boka[^>]*>/g)].every(m => /\shidden[\s>]/.test(m[0])), '"Boka tid" är dold tills main.js hittar en bokningsväg');
