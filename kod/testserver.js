@@ -17,7 +17,7 @@
    Behörigheterna (samma som den riktiga servern ska ha, se SERVER-SAKERHET.md):
    - Den som inte är inloggad personal ser bara tid och antal i bokningarna
      och bara granskade omdömen.
-   - Nycklarna i ADMIN_WRITE får bara admin skriva.
+   - Nycklarna i ADMIN_WRITE får bara admin skriva, och bara admin får sätta någon annans lösenord.
    - Inloggning och verify spärras i 15 minuter efter fem felaktiga försök.
    scripts/kontroll.mjs prövar reglerna automatiskt.
    ===================================================================== */
@@ -140,7 +140,16 @@
     }
     if(a === 'logout'){ delete st.sessions[String(p.t || '')]; save(st); return { ok:true }; }
     if(a === 'me'){ var s = session(st, p.t); return s ? { ok:true, id:s.id, role:s.role, user:s.user } : { ok:false, error:'auth' }; }
-    if(a === 'setPassword'){ var s2 = session(st, p.t); if(!s2 || s2.role !== 'staff') return { ok:false, error:'auth' }; return { ok:true }; }
+    if(a === 'setPassword'){
+      // Bara admin får sätta någon annans lösenord. Annars kan vem som helst i personalen ta över admins konto.
+      // Testservern sparar inget lösenord (alla loggar in med TEST_PW), men regeln är densamma som i den riktiga servern.
+      var s2 = session(st, p.t); if(!s2 || s2.role !== 'staff') return { ok:false, error:'auth' };
+      var me = users(st)[s2.id] || {};
+      if(!me.admin && String(p.id || '') !== s2.id) return { ok:false, error:'forbidden' };
+      if(!users(st)[String(p.id || '')]) return { ok:false, error:'no_user' };
+      if(String(p.pw || '').length < 4) return { ok:false, error:'short' };
+      return { ok:true };
+    }
     if(a === 'addReview'){
       var rating = Math.round(Number(p.rating)); if(!(rating >= 1 && rating <= 5)) return { ok:false, error:'bad_rating' };
       var rv = readJSON(st, 'reviewsV1', []); if(!Array.isArray(rv)) rv = [];

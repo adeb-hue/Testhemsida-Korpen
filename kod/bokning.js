@@ -104,7 +104,12 @@
     document.documentElement.classList.add('bk-page');
     document.title='Boka besök – Spökhotellet Korpen';
     const home=location.pathname;
-    document.querySelectorAll('#ghLinks a[href^="#"], .gh-brand, .gh-status, .gh-footer a[href^="#"]').forEach(a=>a.setAttribute('href',home+a.getAttribute('href')));
+    // I testkopian ligger bokningen på personal.html, där gästsidan är dold. Menyn leder då till motsvarande
+    // avsnitt på den nya startsidan (index.html), som har egna namn på avsnitten.
+    const tk=/\/personal\.html$/.test(home);
+    const TK_HASH={'#top':'#hero','#besok':'#besok','#gastbok':'#gastboken','#regler':'#reglerna','#arkiv':'#historien','#kontakt':'#hitta'};
+    const target=h=>tk?'index.html'+(TK_HASH[h]||''):home+h;
+    document.querySelectorAll('#ghLinks a[href^="#"], .gh-brand, .gh-status, .gh-footer a[href^="#"]').forEach(a=>a.setAttribute('href',target(a.getAttribute('href'))));
     document.querySelectorAll('.bk-back').forEach(a=>a.setAttribute('href',home));
     document.querySelectorAll('#ghLinks .js-book-link').forEach(a=>a.setAttribute('aria-current','page'));
     window.scrollTo(0,0);

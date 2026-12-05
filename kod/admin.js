@@ -713,7 +713,8 @@
     admUpdateReviewBadge();
   }
   // Gästbokens adress utgår från mappen, inte från sidan admin står på: /personal?review skulle skicka gästen till personalinloggningen
-  function admReviewUrl(){ return location.origin+location.pathname.replace(/[^/]*$/,'')+'?review'; }
+  // I testkopian är startsidan (index.html) det nya designförslaget utan gästbok, så där leder koden till personal.html?review.
+  function admReviewUrl(){ const tk=/\/personal\.html$/.test(location.pathname); return location.origin+location.pathname.replace(/[^/]*$/,'')+(tk?'personal.html':'')+'?review'; }
   function admDrawReviews(){
     const el=admById('reviewsContent'); if(!el) return;
     const reviews=(dbGet(REVIEWS_KEY,[])||[]).filter(r=>r&&r.ts);

@@ -84,8 +84,11 @@ Reglerna i testkopian (`kod/testserver.js`) är:
 
 - Gäster får läsa det gästsidan visar. I bokningarna ser de bara tid och antal, och i gästboken bara granskade omdömen.
 - Personal får läsa allt och skriva det som behövs under en öppetdag. Nycklarna i `ADMIN_WRITE`, bland annat Swish-numret, priserna och ändringsloggen, får bara admin skriva.
-- Skärmar får läsa och skriva sina egna nycklar.
+- Skärmar får läsa och skriva sina egna nycklar. När en skärm stängs lämnar den tillbaka sitt passerkort.
+- Bara admin får sätta någon annans lösenord (`setPassword`).
 - Inloggningen spärras i 15 minuter efter fem felaktiga försök.
+
+I testkopian är gästsidan i `personal.html` dold, eftersom gästerna har den nya startsidan. Undantagen är bokningssidan (`personal.html?boka`) och gästbokens formulär (`personal.html?review`), som QR-koden under Recensioner leder till.
 
 `scripts/kontroll.mjs` prövar reglerna vid varje push. Den riktiga servern ska ha samma regler. Kända avvikelser i den riktiga servern dokumenteras utanför det här repot, eftersom repot kan vara publikt.
 

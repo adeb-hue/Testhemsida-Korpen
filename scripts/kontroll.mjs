@@ -149,6 +149,9 @@ check((await post({ key:'productsV1', value:'[]', t:staff.token })).ok === false
 check((await post({ key:'adminLogV1', value:'[]', t:staff.token })).ok === false, 'Vanlig personal kan inte skriva över loggen');
 check((await post({ key:'swishNumberV1', value:'1231234567', t:admin.token })).ok === true, 'Admin kan byta Swish-nummer');
 check((await post({ key:'queueTimeV1', value:'"10 min"', t:staff.token })).ok === true, 'Vanlig personal kan fortfarande sätta kötid');
+check((await post({ action:'setPassword', id:admin.id, pw:'nyttlosen', t:staff.token })).ok === false, 'Vanlig personal kan inte byta admins lösenord');
+check((await post({ action:'setPassword', id:staff.id, pw:'nyttlosen', t:admin.token })).ok === true, 'Admin kan byta lösenord åt personalen');
+check((await post({ action:'setPassword', id:staff.id, pw:'nyttlosen' })).ok === false, 'Lösenordsbyte kräver inloggning');
 
 await post({ key:'reviewSettingsV1', value:'{"moderate":true}', t:admin.token });
 await post({ action:'addReview', rating:'5', comment:'Väntar på granskning' });

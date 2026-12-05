@@ -5,7 +5,9 @@
     _loginShowBack(back);
     const m = document.getElementById('loginModal');
     if(m){ m.classList.add('active'); }
-    setTimeout(()=>{ document.getElementById(back ? 'loginBackGo' : 'loginPasswordInput')?.focus(); }, 80);
+    // Fokus där man ska börja skriva: namnet om det är tomt, annars lösenordet
+    const nameEmpty = !(document.getElementById('loginNameInput')?.value || '').trim();
+    setTimeout(()=>{ document.getElementById(back ? 'loginBackGo' : nameEmpty ? 'loginNameInput' : 'loginPasswordInput')?.focus(); }, 80);
   }
   // Inloggad personal som tittar på gästsidan får välja: tillbaka, byta person (namn och lösenord) eller logga ut
   function _loginShowBack(on){
@@ -665,7 +667,7 @@
     updateFvClock(); const clockTick=setInterval(updateFvClock,1000);
     const onStorage=(e)=>{ if(!e) return; if([OPEN_TICKETS_KEY,REENTRY_KEY,ADMIT_KEY].includes(e.key)){renderReEntry();renderSummary();} };
     window.addEventListener('storage',onStorage);
-    const close=()=>{ clearInterval(tick); clearInterval(clockTick); window.removeEventListener('storage',onStorage); window.removeEventListener('keydown',onKey); document.removeEventListener('click',fvClickAway); root.remove(); };
+    const close=()=>{ clearInterval(tick); clearInterval(clockTick); window.removeEventListener('storage',onStorage); window.removeEventListener('keydown',onKey); document.removeEventListener('click',fvClickAway); root.remove(); if(!loggedInUser) endScreenSession(); };
     root._close=close;
     root.querySelector('#fvClose')?.addEventListener('click',close);
     // Mini-meny: dropdown toggle
@@ -1318,6 +1320,21 @@
     document.body.classList.add('welcome-bg-on');
     const tb=document.querySelector('.topbar');if(tb) tb.style.display='none';
     const ec=document.getElementById('emberCanvas');if(ec) ec.style.display='block';
+    // Döljer sidan gästsidan (som testkopians personal.html gör) finns inget att landa på, så inloggningen visas igen.
+    // Startas en skärm i samma ögonblick (inloggning som kö, biljett eller pos) har den fått ett passerkort innan rutan öppnas.
+    setTimeout(()=>{ const wm=document.getElementById('welcomeMessage'); if(!loggedInUser&&!_authToken&&!localStorage.getItem('overlayModeV1')&&wm&&getComputedStyle(wm).display==='none') openLoginModal(); },300);
+  }
+
+  // En skärm (kö, biljett, pos) som stängs lämnar inte sitt passerkort kvar på enheten. Sidan laddas om och börjar
+  // från början: gästsidan, eller inloggningen på personaladressen. Inloggad personal behåller sin inloggning.
+  function endScreenSession(){
+    localStorage.removeItem('overlayModeV1');
+    let gone=false; const go=()=>{ if(gone) return; gone=true; location.href=location.href.split('?')[0]; };
+    const t=_authToken;
+    if(loggedInUser||!t){ go(); return; }
+    _authToken=''; localStorage.removeItem(SESSION_KEY);
+    setTimeout(go,1500);
+    apiAction('logout',{ t }).catch(()=>{}).finally(go);
   }
 
   function computeDisplayTextAndState(){ const q=String(queueTime||'').trim();const qLower=q.toLowerCase();const isClosed=openingHours==='Stängt'||qLower.includes('stängt');let text='Ingen info';if(qLower==='stängt för kvällen') text='Stängt för idag';else if(qLower==='tillfälligt stängt') text='Tillfälligt stängt';else if(openingHours==='Stängt'||qLower==='stängt') text='Stängt';else if(q) text=q;return {text,isClosed}; }
@@ -1374,7 +1391,7 @@
     fetchTimer=setInterval(async()=>{ if(!document.hidden&&await fetchDisplayCfg()) o._rebuildSlides(); },120000);
     play();
 
-    const close=()=>{ clearInterval(timer); clearInterval(fetchTimer); localStorage.removeItem('overlayModeV1'); o.remove(); };
+    const close=()=>{ clearInterval(timer); clearInterval(fetchTimer); if(!loggedInUser){ endScreenSession(); return; } localStorage.removeItem('overlayModeV1'); o.remove(); };
     document.addEventListener('keydown',function esc(e){if(e.key==='Escape'){close();document.removeEventListener('keydown',esc);}});
     let taps=0,tapTimer=null; o.addEventListener('pointerdown',(e)=>{if(e.pointerType!=='touch') return;taps+=1;clearTimeout(tapTimer);tapTimer=setTimeout(()=>{taps=0;},1500);if(taps>=3) close();},{passive:true});
   }
@@ -1393,12 +1410,12 @@
       <img src="bilder/korpen.webp" class="review-logo" onerror="this.style.display='none'" alt="">
       <h2 class="review-title">Hur var upplevelsen?</h2>
       <p class="review-subtitle">Spökhotellet Korpen</p>
-      <div class="review-stars" id="reviewStars">
-        ${[1,2,3,4,5].map(i=>`<button class="star-btn" data-val="${i}" aria-label="${i} stjärnor">★</button>`).join('')}
+      <div class="review-stars" id="reviewStars" role="group" aria-label="Betyg">
+        ${[1,2,3,4,5].map(i=>`<button type="button" class="star-btn" data-val="${i}" aria-label="${i} ${i===1?'stjärna':'stjärnor'}" aria-pressed="false">★</button>`).join('')}
       </div>
-      <div class="review-rating-label" id="reviewRatingLabel"> </div>
-      <textarea id="reviewComment" class="review-textarea" placeholder="Berätta mer om din upplevelse… (valfritt)" rows="3"></textarea>
-      <button class="btn btn-green review-submit" id="reviewSubmitBtn" onclick="submitReview()" disabled>Skicka betyg</button>
+      <div class="review-rating-label" id="reviewRatingLabel" aria-live="polite"> </div>
+      <textarea id="reviewComment" class="review-textarea" aria-label="Berätta mer om din upplevelse (valfritt)" placeholder="Berätta mer om din upplevelse… (valfritt)" rows="3"></textarea>
+      <button type="button" class="btn btn-green review-submit" id="reviewSubmitBtn" onclick="submitReview()" disabled>Skicka betyg</button>
       <a class="review-back" href="index.html">← Till gästsidan</a>
     </div>`;
     document.body.appendChild(root);
@@ -1412,7 +1429,7 @@
 
   function setReviewRating(val){
     _reviewRating = val;
-    document.querySelectorAll('#reviewStars .star-btn').forEach((b,i)=>b.classList.toggle('active',i<val));
+    document.querySelectorAll('#reviewStars .star-btn').forEach((b,i)=>{ b.classList.toggle('active',i<val); b.setAttribute('aria-pressed',String(i+1===val)); });
     const labels=['','Dålig','Under förväntan','Okej','Bra','Fantastisk!'];
     const lbl=document.getElementById('reviewRatingLabel'); if(lbl) lbl.textContent=labels[val]||'';
     const btn=document.getElementById('reviewSubmitBtn'); if(btn) btn.disabled=false;
@@ -2018,7 +2035,7 @@
 
   /* ============================== BOOT ============================== */
   // Nödutgång: tryck Escape 3 ggr snabbt för att rensa overlay-läge
-  (function(){let n=0,t=null;document.addEventListener('keydown',function(e){if(e.key!=='Escape') return;n++;clearTimeout(t);t=setTimeout(()=>{n=0;},800);if(n>=3){localStorage.removeItem('overlayModeV1');location.href=location.href.split('?')[0];}});})();
+  (function(){let n=0,t=null;document.addEventListener('keydown',function(e){if(e.key!=='Escape') return;n++;clearTimeout(t);t=setTimeout(()=>{n=0;},800);if(n>=3) endScreenSession();});})();
 
   async function boot(){
     // Recensionsvy om URL innehåller ?review
@@ -2088,7 +2105,8 @@
 
     updateTopbar();renderCart();syncKassaSoundBtn();
     _guestViewCheck();
-    if(_staffAddr&&!loggedInUser&&!localStorage.getItem('overlayModeV1')) setTimeout(openLoginModal,300);
+    // Bokningssidan (?boka) är gästernas, även när den ligger på personaladressen som i testkopian
+    if(_staffAddr&&!loggedInUser&&!localStorage.getItem('overlayModeV1')&&!new URLSearchParams(location.search).has('boka')) setTimeout(openLoginModal,300);
     if(localStorage.getItem('overlayModeV1')==='ko') showDisplay();
     if(localStorage.getItem('overlayModeV1')==='pos') whenDomReady(()=>startCustomerDisplayMode());
     setupLiveStatus();
@@ -2344,7 +2362,7 @@
     }
 
     // Stäng med Escape eller 3 snabba tryck
-    const exitDisplay=()=>{ clearInterval(pollInterval); clearInterval(clockInterval); localStorage.removeItem('overlayModeV1'); location.href=location.href.split('?')[0]; };
+    const exitDisplay=()=>{ clearInterval(pollInterval); clearInterval(clockInterval); endScreenSession(); };
     document.addEventListener('keydown',function escExit(e){ if(e.key==='Escape'){ document.removeEventListener('keydown',escExit); exitDisplay(); } });
     let taps=0,tapTimer=null;
     view.addEventListener('pointerdown',(e)=>{ if(e.pointerType!=='touch') return; taps+=1; clearTimeout(tapTimer); tapTimer=setTimeout(()=>{taps=0;},1500); if(taps>=3) exitDisplay(); },{passive:true});

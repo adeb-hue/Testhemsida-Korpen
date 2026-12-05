@@ -56,6 +56,9 @@ h1, h2, h3, .login-title, .rx-head h3 { font-weight: 600; letter-spacing: 0; }
 
 /* Den gamla gästsidan finns kvar i koden men visas aldrig här: gästerna har den nya sidan (index.html) */
 #welcomeMessage, #emberCanvas { display: none !important; }
+/* Undantaget är bokningssidan (personal.html?boka), som besok.js pekar på när bokningen är öppen */
+html.bk-page body:not(.tk-in) #welcomeMessage { display: flex !important; }
+html.bk-page .tk-door { display: none; }
 
 /* Bakgrund medan ingen är inloggad: vykortet, dämpat, som på gästsidans hero */
 body:not(.tk-in)::before {
