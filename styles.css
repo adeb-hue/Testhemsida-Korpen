@@ -915,8 +915,8 @@ body { overflow-x: clip; }
 .urklipp-logo { width: 44px; height: 44px; flex: none; color: #1A140C; }
 @media (max-width: 767px) { .urklipp-logo { width: 38px; height: 38px; } :root { --rub-mb: var(--s-2); } }
 
-/* Pressloggorna utskurna direkt mot mörkret, tonade i papperets ljusa färg så att även svart text syns */
+/* Pressloggorna utskurna i sina egna färger; en tunn ljus kontur håller mörk text läsbar mot mörkret */
 .press-logos a { opacity: .85; background: none; padding: 0; color: var(--ink); }
 .press-logos a:hover, .press-logos a:focus-visible { opacity: 1; }
-.press-logos .plogo { filter: brightness(0) invert(.92) sepia(.15); }
+.press-logos .plogo { filter: drop-shadow(0 0 1px rgba(242,234,220,.85)) drop-shadow(0 0 1px rgba(242,234,220,.6)); }
 .press-logos .plogo-word { color: var(--ink); }
