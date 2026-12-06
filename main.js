@@ -334,7 +334,7 @@ whenIdle(function fog() {
     if (!visible || document.hidden) { running = false; return; }
     const t = (now - start) / 1000;
     const s = Math.min(1, scrollY / H);
-    // "Är ni kvar?" (spok.js) dämpar fönsterljuset
+    // spok.js dämpar fönsterljuset när ingen rör sig
     dampat += ((window.korpenDim || 0) - dampat) * .03;
     const hero = 1 - mjuk(klamp((scrollY / H - .45) / .5));
     if (t > nastaHandelse) {
@@ -746,15 +746,24 @@ if (!hasGsap) {
     const logos = document.querySelector('.press-logos');
     if (logos) {
       const lankar = [...logos.querySelectorAll('a')];
-      const svep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 6 });
-      svep.set(logos, { '--lx': '-15%', '--lo': 0 })
-        .to(logos, { '--lo': 1, duration: .4 })
-        .to(logos, { '--lx': '115%', duration: 2.6, ease: 'sine.inOut' }, 0)
-        .to(logos, { '--lo': 0, duration: .5 }, 2.2);
-      lankar.forEach((a, i) => {
-        const t = .3 + (i / Math.max(1, lankar.length - 1)) * 2;
-        svep.call(() => a.classList.add('lyst'), null, t).call(() => a.classList.remove('lyst'), null, t + .7);
-      });
+      // Ljuskäglans läge styr vilka loggor som lyser, så att de tänds exakt när ljuset når dem
+      const ljus = { x: -15, o: 0 };
+      const rita = () => {
+        logos.style.setProperty('--lx', ljus.x + '%');
+        logos.style.setProperty('--lo', ljus.o);
+        const ram = logos.getBoundingClientRect();
+        const mitt = ram.left + ljus.x / 100 * ram.width;
+        lankar.forEach(a => {
+          const r = a.getBoundingClientRect();
+          const traffad = ljus.o > .3 && mitt > r.left - 30 && mitt < r.right + 30;
+          a.classList.toggle('lyst', traffad);
+        });
+      };
+      const svep = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 6, onUpdate: rita });
+      svep.set(ljus, { x: -15, o: 0 })
+        .to(ljus, { o: 1, duration: .4 }, 0)
+        .to(ljus, { x: 115, duration: 2.6, ease: 'sine.inOut' }, 0)
+        .to(ljus, { o: 0, duration: .5 }, 2.2);
       ScrollTrigger.create({ trigger: '.press', start: 'top 92%', end: 'bottom top', onToggle: self => self.isActive ? svep.play() : svep.pause() });
     }
     gsap.from('.urklipp', { opacity: 0, y: 40, rotate: -7, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '.urklipp', start: 'top 88%' } });

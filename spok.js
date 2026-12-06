@@ -12,7 +12,7 @@
 window.KORPEN_SPOK = {
   ogon: true,      // Ögon i mörkret: ett par ögon blinkar i arkivet när man har stått still en stund
   regel: true,     // Ordningsregeln: § 4 skriver om sig själv i en sekund
-  kvar: true,      // Är ni kvar? Efter en stund utan rörelse dämpas fönsterljuset och hotellet frågar
+  kvar: true,      // Efter en stund utan rörelse dämpas fönsterljuset
   fotsteg: true,   // Fotsteg i dammet: spår går över sidfoten och bleknar
   mal: false      // En mal fladdrar ibland in, sätter sig på en rubrik en stund och flyger vidare
 };
@@ -70,15 +70,13 @@ window.KORPEN_SPOK = {
     }, tid(2500, 1000)));
   }
 
-  /* ---- Är ni kvar? ---- */
+  /* ---- Fönsterljuset dämpas när ingen rör sig ---- */
   if (VAL.kvar) {
-    const fraga = el('p', 'spok-kvar', 'Är ni kvar?');
-    document.body.appendChild(fraga);
     let timer = 0;
     const vakna = () => {
-      if (fraga.classList.contains('pa')) { fraga.classList.remove('pa'); window.korpenDim = 0; }
+      if (window.korpenDim) window.korpenDim = 0;
       clearTimeout(timer);
-      timer = setTimeout(() => { if (!document.hidden) { fraga.classList.add('pa'); window.korpenDim = .85; } }, tid(30000, 8000));
+      timer = setTimeout(() => { if (!document.hidden) window.korpenDim = .85; }, tid(30000, 8000));
     };
     ['pointermove', 'keydown', 'scroll', 'touchstart'].forEach(t => addEventListener(t, vakna, { passive: true }));
     vakna();
