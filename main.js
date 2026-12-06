@@ -767,7 +767,25 @@ if (!hasGsap) {
       ScrollTrigger.create({ trigger: '.press', start: 'top 92%', end: 'bottom top', onToggle: self => self.isActive ? svep.play() : svep.pause() });
     }
     gsap.from('.urklipp', { opacity: 0, y: 40, rotate: -7, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: '.urklipp', start: 'top 88%' } });
-    gsap.from('.press-logos li, .press-label', { opacity: 0, y: 16, duration: 1, ease: 'power3.out', stagger: .08, scrollTrigger: { trigger: '.press', start: 'top 92%' } });
+    /* ---- Pressurklippen: faller ner på bordet, gungar sakta och lutar sig mot pekaren ---- */
+    gsap.from('.press-label', { opacity: 0, y: 16, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '.press', start: 'top 92%' } });
+    gsap.from('.press-logos li', { autoAlpha: 0, y: -46, rotation: i => (i % 2 ? 9 : -9), duration: 1.3, ease: 'expo.out', stagger: .11, clearProps: 'transform', scrollTrigger: { trigger: '.press', start: 'top 92%' } });
+    gsap.utils.toArray('.press-logos a').forEach((a, i) => {
+      // Långsam, ojämn gungning så att urklippen aldrig står helt still
+      const gung = gsap.to(a, { rotation: i % 2 ? -1.1 : 1.1, y: -2, duration: 4.5 + i * .9, ease: 'sine.inOut', yoyo: true, repeat: -1, paused: true });
+      ScrollTrigger.create({ trigger: a, start: 'top bottom', end: 'bottom top', onToggle: s => s.isActive ? gung.play() : gung.pause() });
+      if (!window.matchMedia('(hover: hover)').matches) return;
+      const rx = gsap.quickTo(a, 'rotationX', { duration: .6, ease: 'power3.out' });
+      const ry = gsap.quickTo(a, 'rotationY', { duration: .6, ease: 'power3.out' });
+      const lyft = gsap.quickTo(a, 'z', { duration: .5, ease: 'power3.out' });
+      a.addEventListener('pointermove', e => {
+        const r = a.getBoundingClientRect();
+        ry(((e.clientX - r.left) / r.width - .5) * 16);
+        rx(-((e.clientY - r.top) / r.height - .5) * 16);
+        lyft(30);
+      });
+      a.addEventListener('pointerleave', () => { rx(0); ry(0); lyft(0); });
+    });
     gsap.from('.reg-stats > div', { opacity: 0, y: 30, duration: 1.2, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '.reg-stats', start: 'top 88%' } });
     document.querySelectorAll('.count').forEach(el => {
       const o = { v: 0 }, to = +el.dataset.to;
